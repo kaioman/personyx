@@ -11,6 +11,10 @@ from .workflows import Workflows
 from .bot_profile_groups import BotProfileGroups
 from .bot_profiles import BotProfiles
 from .user_bot_profiles import UserBotProfiles
+from .persona_scene_assets import PersonaSceneAssets
+from .persona_scene_group_scenes import PersonaSceneGroupScene
+from .persona_scene_groups import PersonaSceneGroups
+from .persona_scenes import PersonaScenes
 
 __all__ = [
     "Users", 
@@ -25,5 +29,9 @@ __all__ = [
     "Workflows", 
     "BotProfileGroups",
     "BotProfiles", 
-    "UserBotProfiles"
+    "UserBotProfiles",
+    "PersonaSceneAssets",
+    "PersonaSceneGroupScene",
+    "PersonaSceneGroups",
+    "PersonaScenes",
 ]

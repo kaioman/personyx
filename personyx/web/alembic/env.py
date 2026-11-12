@@ -31,14 +31,23 @@ if config.config_file_name is not None:
 #sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'personyx', 'bot'))
 #from models import Base
 from pydbx_hng.models.base.base_model import BaseModel
+from models.users import Users # noqa: F401
+from models.user_accounts import UserAccounts # noqa: F401
 from models.images import Images # noqa: F401
 from models.logs import Logs # noqa: F401
 from models.personas import Personas # noqa: F401
+from models.persona_character_specs import PersonaCharacterSpecs # noqa: F401
+from models.persona_assets import PersonaAssets # noqa: F401
+from models.persona_asset_files import PersonaAssetFiles # noqa: F401
+from models.persona_workflow_overrides import PersonaWorkflowOverrides # noqa: F401
 from models.workflows import Workflows # noqa: F401
-from models.personas import Personas # noqa: F401
 from models.bot_profile_groups import BotProfileGroups # noqa: F401
 from models.bot_profiles import BotProfiles # noqa: F401
 from models.user_bot_profiles import UserBotProfiles # noqa: F401
+from models.persona_scene_assets import PersonaSceneAssets # noqa: F401
+from models.persona_scene_group_scenes import PersonaSceneGroupScene # noqa: F401
+from models.persona_scene_groups import PersonaSceneGroups # noqa: F401
+from models.persona_scenes import PersonaScenes # noqa: F401
 
 target_metadata = BaseModel.metadata
 

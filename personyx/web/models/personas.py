@@ -109,3 +109,11 @@ class Personas(BaseModel):
         back_populates="persona",
         cascade="all, delete-orphan"
     )
+
+    # リレーション: シーンアセット設定
+    scene_asset = relationship(
+        "PersonaSceneAssets",
+        back_populates="persona",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )

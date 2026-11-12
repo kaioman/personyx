@@ -99,6 +99,91 @@ class ComfyUIService:
             "ファイル JSON へのフォールバックは行いません。"
         )
 
+    def _load_scene_asset_payload(self, session: Session, persona_id) -> Optional[dict]:
+        from web.models.persona_scene_assets import PersonaSceneAssets
+        from web.models.persona_scene_group_scenes import PersonaSceneGroupScene
+        from web.models.persona_scene_groups import PersonaSceneGroups
+        from web.models.persona_scenes import PersonaScenes
+
+        scene_asset = (
+            session.query(PersonaSceneAssets)
+            .filter_by(persona_id=persona_id)
+            .one_or_none()
+        )
+        if scene_asset is None:
+            return None
+
+        group_rows = (
+            session.query(PersonaSceneGroups)
+            .filter_by(scene_asset_id=scene_asset.id)
+            .order_by(PersonaSceneGroups.group_key)
+            .all()
+        )
+        scene_rows = (
+            session.query(PersonaScenes)
+            .filter_by(scene_asset_id=scene_asset.id)
+            .order_by(PersonaScenes.scene_key)
+            .all()
+        )
+        group_links = (
+            session.query(PersonaSceneGroupScene)
+            .filter_by(scene_asset_id=scene_asset.id)
+            .all()
+        )
+
+        group_key_by_id = {group.id: group.group_key for group in group_rows}
+        groups_by_scene_id: dict = {}
+        for link in group_links:
+            groups_by_scene_id.setdefault(link.scene_id, []).append(
+                group_key_by_id[link.scene_group_id]
+            )
+
+        scene_logic = []
+        for scene in scene_rows:
+            item = {
+                "id": scene.scene_key,
+                "description": scene.description,
+                "tags": scene.tags,
+                "min_lv": scene.min_lv,
+                "max_lv": scene.max_lv,
+                "weight": float(scene.weight),
+                "destructible_scene": scene.destructible_scene,
+                "inner_inclusion": {
+                    "top": scene.inner_inclusion_top,
+                    "bottom": scene.inner_inclusion_bottom,
+                },
+                "outer_inclusion": {
+                    "top": scene.outer_inclusion_top,
+                    "bottom": scene.outer_inclusion_bottom,
+                },
+            }
+
+            scene_groups = groups_by_scene_id.get(scene.id)
+            if scene_groups:
+                item["scene_groups"] = scene_groups
+
+            width = scene.suggested_resolution_width
+            height = scene.suggested_resolution_height
+            if width is not None or height is not None:
+                item["suggested_resolution"] = {
+                    "width": width,
+                    "height": height,
+                }
+
+            scene_logic.append(item)
+
+        return {
+            "_scene_group_catalog": {
+                group.group_key: group.group_label
+                for group in group_rows
+            },
+            "absence_tags": {
+                "top": scene_asset.absence_tags_top,
+                "bottom": scene_asset.absence_tags_bottom,
+            },
+            "scene_logic": scene_logic,
+        }
+    
     def _load_persona_from_db(
         self, 
         user_id: str, 
@@ -186,6 +271,8 @@ class ComfyUIService:
                 .filter_by(persona_id=persona.id)
                 .all()
             )
+            scene_payload = self._load_scene_asset_payload(session, persona.id)
+
             asset_file_rows = (
                 session.query(PersonaAssetFiles)
                 .filter_by(persona_id=persona.id)
@@ -209,7 +296,15 @@ class ComfyUIService:
                     "payload": row.payload
                 }
                 for row in asset_rows
+                if scene_payload is None or row.asset_type != "scene"
             ]
+            if scene_payload is not None:
+                persona_conf["assets"].append({
+                    "asset_type": "scene",
+                    "asset_key": "default",
+                    "payload": scene_payload,
+                })
+            
             persona_conf["asset_files"] = [
                 {
                     "asset_type": row.asset_type,
