@@ -15,6 +15,8 @@ from .persona_scene_assets import PersonaSceneAssets
 from .persona_scene_group_scenes import PersonaSceneGroupScene
 from .persona_scene_groups import PersonaSceneGroups
 from .persona_scenes import PersonaScenes
+from .persona_camera_assets import PersonaCameraAssets
+from .persona_camera_angles import PersonaCameraAngles
 
 __all__ = [
     "Users", 
@@ -34,4 +36,6 @@ __all__ = [
     "PersonaSceneGroupScene",
     "PersonaSceneGroups",
     "PersonaScenes",
+    "PersonaCameraAssets",
+    "PersonaCameraAngles",
 ]

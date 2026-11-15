@@ -117,3 +117,11 @@ class Personas(BaseModel):
         uselist=False,
         cascade="all, delete-orphan",
     )
+
+    # リレーション: カメラアングルアセット設定
+    camera_asset = relationship(
+        "PersonaCameraAssets",
+        back_populates="persona",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )

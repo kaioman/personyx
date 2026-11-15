@@ -99,7 +99,23 @@ class ComfyUIService:
             "ファイル JSON へのフォールバックは行いません。"
         )
 
-    def _load_scene_asset_payload(self, session: Session, persona_id) -> Optional[dict]:
+    def _load_scene_asset_payload(self, session: Session, persona_id: str) -> Optional[dict]:
+        """
+        ペルソナのシーンアセットとシーンの情報をDBから取得する
+
+        Parameters
+        ----------
+        session : Session
+            SQLAlchemyのセッション
+        persona_id : str
+            ペルソナID
+
+        Returns
+        -------
+        Optional[dict]
+            ペルソナのシーンアセットとシーンの情報を含む辞書。
+            ペルソナのシーンアセットが存在しない場合はNoneを返す。
+        """
         from web.models.persona_scene_assets import PersonaSceneAssets
         from web.models.persona_scene_group_scenes import PersonaSceneGroupScene
         from web.models.persona_scene_groups import PersonaSceneGroups
@@ -182,6 +198,63 @@ class ComfyUIService:
                 "bottom": scene_asset.absence_tags_bottom,
             },
             "scene_logic": scene_logic,
+        }
+
+    def _load_camera_asset_payload(self, session: Session, persona_id: str) -> Optional[dict]:
+        """
+        ペルソナのカメラアセットとカメラアングルの情報をDBから取得する
+
+        Parameters
+        ----------
+        session : Session
+            SQLAlchemyのセッション
+        persona_id : str
+            ペルソナID
+        
+        Returns
+        -------
+        Optional[dict]
+            ペルソナのカメラアセットとカメラアングルの情報を含む辞書。
+            ペルソナのカメラアセットが存在しない場合はNoneを返す。
+        """
+        from web.models.persona_camera_angles import PersonaCameraAngles
+        from web.models.persona_camera_assets import PersonaCameraAssets
+
+        camera_asset = (
+            session.query(PersonaCameraAssets)
+            .filter_by(persona_id=persona_id)
+            .one_or_none()
+        )
+        if camera_asset is None:
+            return None
+
+        angle_rows = (
+            session.query(PersonaCameraAngles)
+            .filter_by(camera_asset_id=camera_asset.id)
+            .order_by(PersonaCameraAngles.camera_angle_key)
+            .all()
+        )
+
+        camera_angles = []
+        for angle in angle_rows:
+            if not isinstance(angle.extension_jsonb, dict):
+                raise ValueError(
+                    f"カメラアングル {angle.camera_angle_key!r} の extension_jsonb はオブジェクトである必要があります"
+                )
+
+            item = dict(angle.extension_jsonb)
+            item.update({
+                "id": angle.camera_angle_key,
+                "name": angle.name,
+                "description": angle.description,
+                "tags": angle.tags,
+                "vibe": angle.vibe,
+            })
+            camera_angles.append(item)
+
+        return {
+            "target_model": camera_asset.target_model,
+            "camera_angles": camera_angles,
         }
     
     def _load_persona_from_db(
@@ -271,8 +344,6 @@ class ComfyUIService:
                 .filter_by(persona_id=persona.id)
                 .all()
             )
-            scene_payload = self._load_scene_asset_payload(session, persona.id)
-
             asset_file_rows = (
                 session.query(PersonaAssetFiles)
                 .filter_by(persona_id=persona.id)
@@ -283,6 +354,9 @@ class ComfyUIService:
                 .filter_by(persona_id=persona.id)
                 .all()
             )
+
+            scene_payload = self._load_scene_asset_payload(session, persona.id)
+            camera_payload = self._load_camera_asset_payload(session, persona.id)
 
             # ペルソナ設定を構築する
             persona_conf = dict(persona.persona_config or {})
@@ -296,7 +370,8 @@ class ComfyUIService:
                     "payload": row.payload
                 }
                 for row in asset_rows
-                if scene_payload is None or row.asset_type != "scene"
+                if (scene_payload is None or row.asset_type != "scene")
+                and (camera_payload is None or row.asset_type != "camera")
             ]
             if scene_payload is not None:
                 persona_conf["assets"].append({
@@ -304,7 +379,13 @@ class ComfyUIService:
                     "asset_key": "default",
                     "payload": scene_payload,
                 })
-            
+            if camera_payload is not None:
+                persona_conf["assets"].append({
+                    "asset_type": "camera",
+                    "asset_key": "default",
+                    "payload": camera_payload,
+                })
+
             persona_conf["asset_files"] = [
                 {
                     "asset_type": row.asset_type,
