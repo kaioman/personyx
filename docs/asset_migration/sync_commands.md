@@ -8,7 +8,7 @@
 $personaId = "<対象ペルソナのUUID>"
 ```
 
-各スクリプトは、既定でペルソナ名 `Lotta` のJSONを読み込みます。別のペルソナを対象にする場合は、`--persona-name` にDB上のペルソナ名を指定してください。JSONファイルの場所を変更する場合は、それぞれ `--scene-json` または `--camera-json` を指定できます。
+各スクリプトは、既定でペルソナ名 `Lotta` のJSONを読み込みます。別のペルソナを対象にする場合は、`--persona-name` にDB上のペルソナ名を指定してください。JSONファイルの場所を変更する場合は、それぞれ `--scene-json`、`--camera-json` または `--expressions-json` を指定できます。
 
 ## scene.json
 
@@ -38,9 +38,23 @@ python .\personyx\scripts\sync_camera.py --persona-id $personaId --persona-name 
 python .\personyx\scripts\sync_camera.py --persona-id $personaId --persona-name Lotta
 ```
 
+## expressions.json
+
+まず `--dry-run` でDB更新を試行します。dry-runではトランザクションをロールバックするため、DBには保存されません。
+
+```powershell
+python .\personyx\scripts\sync_expression.py --persona-id $personaId --persona-name Lotta --dry-run
+```
+
+確認後、`--dry-run` を外してDBへ反映します。
+
+```powershell
+python .\personyx\scripts\sync_expression.py --persona-id $personaId --persona-name Lotta
+```
+
 ## 補足
 
 - `--persona-id` は必須です。ペルソナ名とUUIDがDB上のレコードに一致することも検証されます。
 - `--persona-name` は省略可能で、省略時は `Lotta` が使われます。
-- JSONファイルの既定パスは、それぞれ `personyx\bot\configs\personas\<ペルソナ名>\assets\scene.json` と `personyx\bot\configs\personas\<ペルソナ名>\assets\camera.json` です。
+- JSONファイルの既定パスは `personyx\bot\configs\personas\<ペルソナ名>\assets\` 以下の各アセットJSONです。
 - 実行前にJSONファイルを更新した場合、dry-runで出力とエラーを確認してから通常実行してください。

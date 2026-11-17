@@ -50,6 +50,8 @@ from models.persona_scene_groups import PersonaSceneGroups # noqa: F401
 from models.persona_scenes import PersonaScenes # noqa: F401
 from models.persona_camera_assets import PersonaCameraAssets # noqa: F401
 from models.persona_camera_angles import PersonaCameraAngles # noqa: F401
+from models.persona_expression_assets import PersonaExpressionAssets # noqa: F401
+from models.persona_expression import PersonaExpressions # noqa: F401
 
 target_metadata = BaseModel.metadata
 

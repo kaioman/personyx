@@ -38,8 +38,6 @@ def load_camera_json(path: Path) -> dict:
 
     if not isinstance(data, dict):
         raise ValueError("camera.jsonのルートはオブジェクトである必要があります")
-    if not isinstance(data.get("target_model"), str):
-        raise ValueError("target_modelが見つからないか、形式が不正です")
     if not isinstance(data.get("camera_angles"), list):
         raise ValueError("camera_anglesが見つからないか、形式が不正です")
 

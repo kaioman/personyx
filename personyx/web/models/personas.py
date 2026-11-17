@@ -125,3 +125,11 @@ class Personas(BaseModel):
         uselist=False,
         cascade="all, delete-orphan",
     )
+
+    # リレーション: 表情アセット設定
+    expression_asset = relationship(
+        "PersonaExpressionAssets",
+        back_populates="persona",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )

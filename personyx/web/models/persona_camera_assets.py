@@ -36,12 +36,6 @@ class PersonaCameraAssets(BaseModel):
         index=True
     )
 
-    # ターゲットModel
-    target_model = Column(
-        String(255), 
-        nullable=False
-    )
-
     # 作成日時
     created_at = Column(
         TIMESTAMP(timezone=True),
