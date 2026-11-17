@@ -79,7 +79,8 @@
         {"label": "Level 1: Safe", "description": "おすまし顔の私（推奨）", "value": "1"},
         {"label": "Level 2: Emotive", "description": "フォロワーを釣る可愛さ", "value": "2"},
         {"label": "Level 3: Questionable", "description": "少しだけ大胆なポーズ", "value": "3"},
-        {"label": "Level 4: Explicit", "description": "特別料金・剥き出しの私", "value": "4"}
+        {"label": "Level 4: Explicit", "description": "特別料金・剥き出しの私", "value": "4"},
+        {"label": "Level 5: Intimate", "description": "VIP限定・一線を越える私", "value": "5"}
       ]
     }
   }
