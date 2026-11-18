@@ -13,6 +13,7 @@
     "outfits": [
         {
             "id": "classic_sailor",
+            "name": "セーラー服",
             "tags": {
                 "top": "classic sailor school uniform",
                 "bottom": "pleated skirt",
@@ -33,6 +34,7 @@
         },
         {
             "id": "classic_sailor_highsocks",
+            "name": "セーラー服（ハイソックス）",
             "tags": {
                 "top": "classic sailor school uniform",
                 "bottom": "pleated skirt",
@@ -50,6 +52,7 @@
         },
         {
             "id": "china_dress",
+            "name": "チャイナドレス",
             "tags": {
                 "top": "{color} china dress",
                 "bottom": "short china dress, (deep side slit:1.5)",
@@ -67,6 +70,7 @@
         },
         {
             "id": "office_lady",
+            "name": "オフィスレディ",
             "tags": {
                 "top": "office lady, business formal",
                 "bottom": "tight pencil skirt, pantyhose",
@@ -84,6 +88,7 @@
         },
         {
             "id": "lingerie_only",
+            "name": "ランジェリー",
             "tags": {
                 "top": "sheer babydoll",
                 "bottom": "matching stockings",
@@ -101,6 +106,7 @@
         },
         {
             "id": "blazer_style",
+            "name": "ブレザー制服",
             "tags": {
                 "top": "school blazer",
                 "bottom": "plaid skirt",
@@ -118,6 +124,7 @@
         },
         {
             "id": "gym_uniform",
+            "name": "体操服",
             "tags": {
                 "top": "gym shirt",
                 "bottom": "bloomers",
@@ -142,6 +149,7 @@
         },
         {
             "id": "oversized_hoodie",
+            "name": "オーバーサイズパーカー",
             "tags": {
                 "top": "oversized techwear hoodie",
                 "bottom": "tactical joggers",
@@ -162,6 +170,7 @@
         },
         {
             "id": "bodysuit",
+            "name": "ボディースーツ",
             "tags": {
                 "top": "sleek cyber bodysuit",
                 "bottom": "",
@@ -182,6 +191,7 @@
         },
         {
             "id": "pilot_suit",
+            "name": "パイロットスーツ",
             "tags": {
                 "top": "80s mecha pilot suit, shoulder pads",
                 "bottom": "form-fitting",
@@ -202,6 +212,7 @@
         },
         {
             "id": "off_shoulder",
+            "name": "オフショルダーニット",
             "tags": {
                 "top": "oversized off-shoulder knit sweater",
                 "bottom": "denim shorts",
@@ -222,6 +233,7 @@
         },
         {
             "id": "sundress",
+            "name": "サマードレス",
             "tags": {
                 "top": "white summer sundress",
                 "bottom": "",
@@ -239,6 +251,7 @@
         },
         {
             "id": "tracksuit",
+            "name": "トラックスーツ",
             "tags": {
                 "top": "zip-up jacket, side stripes",
                 "bottom": "tracksuit pants",
@@ -259,6 +272,7 @@
         },
         {
             "id": "evening_dress",
+            "name": "イブニングドレス",
             "tags": {
                 "top": "elegant backless evening dress",
                 "bottom": "high slit",
@@ -276,6 +290,7 @@
         },
         {
             "id": "turtleneck",
+            "name": "タートルネック",
             "tags": {
                 "top": "tight sleeveless turtleneck",
                 "bottom": "mini skirt",
@@ -298,6 +313,7 @@
         },
         {
             "id": "bikini_armor",
+            "name": "ビキニアーマー",
             "tags": {
                 "top": "(bikini armor:1.2), (armored bikini:1.2)",
                 "bottom": "(metal bikini:1.1)",
@@ -318,6 +334,7 @@
         },
         {
             "id": "miko_outfit",
+            "name": "巫女装束",
             "tags": {
                 "top": "(traditional miko outfit:1.2), (solid white kimono top:1.3)",
                 "bottom": "(red hakama:1.2)",
@@ -338,6 +355,7 @@
         },
         {
             "id": "yukata",
+            "name": "浴衣",
             "tags": {
                 "top": "floral pattern yukata",
                 "bottom": "",
@@ -355,6 +373,7 @@
         },
         {
             "id": "bunny_suit",
+            "name": "バニースーツ",
             "tags": {
                 "top": "(high-leg bunny suit:1.5)",
                 "bottom": "",
@@ -375,6 +394,7 @@
         },
         {
             "id": "nurse_outfit",
+            "name": "ナース服",
             "tags": {
                 "top": "retro nurse uniform",
                 "bottom": "white stockings",
@@ -392,6 +412,7 @@
         },
         {
             "id": "swimsuit_80s",
+            "name": "80年代風ワンピース水着",
             "tags": {
                 "top": "high-leg one-piece swimsuit",
                 "bottom": "",
@@ -412,6 +433,7 @@
         },
         {
             "id": "denim_setup",
+            "name": "デニムセットアップ",
             "tags": {
                 "top": "denim jacket, button front",
                 "bottom": "denim skirt",
@@ -429,6 +451,7 @@
         },
         {
             "id": "culottes_white_shirt",
+            "name": "白シャツとキュロット",
             "tags": {
                 "top": "white dress shirt, tucked in, collared shirt",
                 "bottom": "navy blue culottes, skirt pants",
@@ -446,6 +469,7 @@
         },
         {
             "id": "recruit_suit",
+            "name": "リクルートスーツ",
             "tags": {
                 "top": "(business suit:1.1), black suit, white dress shirt",
                 "bottom": "(tight pencil skirt:1.2), black pantyhose",
@@ -463,6 +487,7 @@
         },
         {
             "id": "tank_top_casual",
+            "name": "カジュアルタンクトップ",
             "tags": {
                 "top": "(tank top:1.2), (scoop neck:1.1), (colorful tank top:1.3)",
                 "bottom": "tucked in, tight fit",
@@ -483,6 +508,7 @@
         },
         {
             "id": "kariyushi_wear",
+            "name": "かりゆしウェア",
             "tags": {
                 "top": "kariyushi wear, (aloha shirt:1.1)",
                 "bottom": "",
@@ -503,6 +529,7 @@
         "styles": [
             {
                 "id": "black_lace",
+                "name": "ブラックレース",
                 "tags": {
                     "top": "black lace bra",
                     "bottom": "black lace panties"
@@ -512,6 +539,7 @@
             },
             {
                 "id": "cyber_blue",
+                "name": "サイバーブルー",
                 "tags": {
                     "top": "blue sport bra",
                     "bottom": "blue panties"
@@ -521,6 +549,7 @@
             },
             {
                 "id": "pink_striped",
+                "name": "ピンクストライプ",
                 "tags": {
                     "top": "pink and white striped bra",
                     "bottom": "shimapan",
@@ -531,6 +560,7 @@
             },
             {
                 "id": "minimal_black",
+                "name": "ミニマルブラック",
                 "tags": {
                     "top": "micro bikini style bra",
                     "bottom": "black thong",
@@ -541,6 +571,7 @@
             },
             {
                 "id": "white_pure",
+                "name": "ピュアホワイト",
                 "tags": {
                     "top": "simple white bra",
                     "bottom": "white panties",
@@ -551,6 +582,7 @@
             },
             {
                 "id": "no_bra_mode",
+                "name": "ノーブラモード",
                 "tags": {
                     "top": "(no_bra:1.15)",
                     "top_other": "(topless:1.15), (nipples_visible_through_fabric:1.15)",

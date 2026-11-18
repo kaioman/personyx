@@ -19,6 +19,9 @@ from .persona_camera_assets import PersonaCameraAssets
 from .persona_camera_angles import PersonaCameraAngles
 from .persona_expression_assets import PersonaExpressionAssets
 from .persona_expression import PersonaExpressions
+from .persona_wardrobe_assets import PersonaWardrobeAssets
+from .persona_wardrobe_outfits import PersonaWardrobeOutfits
+from .persona_wardrobe_innerwear_styles import PersonaWardrobeInnerwearStyles
 
 __all__ = [
     "Users", 
@@ -42,4 +45,7 @@ __all__ = [
     "PersonaCameraAngles",
     "PersonaExpressionAssets",
     "PersonaExpressions",
+    "PersonaWardrobeAssets",
+    "PersonaWardrobeOutfits",
+    "PersonaWardrobeInnerwearStyles",
 ]

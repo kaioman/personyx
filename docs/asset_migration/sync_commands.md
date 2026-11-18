@@ -52,6 +52,20 @@ python .\personyx\scripts\sync_expression.py --persona-id $personaId --persona-n
 python .\personyx\scripts\sync_expression.py --persona-id $personaId --persona-name Lotta
 ```
 
+## wardrobe.json
+
+まず `--dry-run` でDB更新を試行します。dry-runではトランザクションをロールバックするため、DBには保存されません。
+
+```powershell
+python .\personyx\scripts\sync_wardrobe.py --persona-id $personaId --persona-name Lotta --dry-run
+```
+
+確認後、`--dry-run` を外してDBへ反映します。
+
+```powershell
+python .\personyx\scripts\sync_wardrobe.py --persona-id $personaId --persona-name Lotta
+```
+
 ## 補足
 
 - `--persona-id` は必須です。ペルソナ名とUUIDがDB上のレコードに一致することも検証されます。

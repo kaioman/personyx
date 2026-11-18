@@ -133,3 +133,11 @@ class Personas(BaseModel):
         uselist=False,
         cascade="all, delete-orphan",
     )
+
+    # リレーション: 衣装アセット設定
+    wardrobe_asset = relationship(
+        "PersonaWardrobeAssets",
+        back_populates="persona",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )

@@ -25,4 +25,5 @@ Personyx の設計情報への入口です。現行の実装と README を基準
 - [scene.json テーブル変更案](asset_migration/scene.md)
 - [camera.json テーブル変更案](asset_migration/camera.md)
 - [expressions.json テーブル変更案](asset_migration/expressions.md)
+- [wardrobe.json テーブル変更案](asset_migration/wardrobe.md)
 - [アセット設定のDB反映コマンド](asset_migration/sync_commands.md)

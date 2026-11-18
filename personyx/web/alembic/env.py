@@ -52,6 +52,9 @@ from models.persona_camera_assets import PersonaCameraAssets # noqa: F401
 from models.persona_camera_angles import PersonaCameraAngles # noqa: F401
 from models.persona_expression_assets import PersonaExpressionAssets # noqa: F401
 from models.persona_expression import PersonaExpressions # noqa: F401
+from models.persona_wardrobe_assets import PersonaWardrobeAssets # noqa: F401
+from models.persona_wardrobe_outfits import PersonaWardrobeOutfits # noqa: F401
+from models.persona_wardrobe_innerwear_styles import PersonaWardrobeInnerwearStyles # noqa: F401
 
 target_metadata = BaseModel.metadata
 
