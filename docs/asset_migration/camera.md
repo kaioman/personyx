@@ -61,7 +61,7 @@
 - ヘッダの `target_model` をpayloadの `target_model` に戻します。
 - 詳細の `camera_angle_key` をJSONの `id` に戻し、`name`、`description`、`tags`、`vibe` と `extension_jsonb` の各項目を合わせて `camera_angles` 配列を構成します。
 - 再構成したアセットは、従来どおり `asset_type="camera"`、`asset_key="default"`、`payload=<再構成したJSON>` の形式で後続処理へ渡します。
-- 新しいcameraヘッダがある場合、旧 `persona_assets` のcameraレコードは読み込まず、新テーブルの内容だけを使います。ヘッダがないペルソナでは旧レコードの読み込みを継続します。
+- cameraヘッダがある場合は専用テーブルの内容を使います。ヘッダがない場合は旧 `persona_assets` のレコードを使わず、生成器が従来の `config_paths` からJSONを読み込みます。この方針はscene、expression、wardrobe、environmentにも共通です。
 
 アングルは `camera_angle_key` 順で取得します。元JSONの配列順を維持する列はないため、順序が業務上重要になった場合は順序列の追加が必要です。
 

@@ -6,7 +6,7 @@
 
 対象ファイル: [expressions.json](../../personyx/bot/configs/personas/Lotta/assets/expressions.json)
 
-本書は設計と現行実装を記録します。`persona_expression_assets` と `persona_expressions` のテーブル、および同期スクリプトは実装済みです。Botの新テーブルからの読み込み処理は今後の対応範囲です。
+本書は設計と現行実装を記録します。`persona_expression_assets` と `persona_expressions` のテーブル、同期スクリプト、およびBotのDB読み込み処理は実装済みです。
 
 ## テーブル構成
 
@@ -58,11 +58,11 @@
 
 ## 読み込みロジック
 
-Botの新テーブルからの読み込みは未実装です。実装時は `PersonaExpressionAssets` と `PersonaExpressions` から従来のJSON payloadを再構成し、既存の後続処理へ渡す形式を維持します。
+Botは `PersonaExpressionAssets` と `PersonaExpressions` から従来のJSON payloadを再構成し、既存の後続処理へ渡します。
 
 - 詳細の `expression_key` をJSONの `id` に戻し、`name`、`tags`、`min_lv`、`max_lv`、`weight` と合わせて `expressions` 配列を構成します。
-- 再構成したアセットは、`asset_type="expression"`、`asset_key="default"`、`payload={"expressions": [...]}` の形式で渡す想定です。
-- 新しいexpressionヘッダがある場合、旧 `persona_assets` のexpressionレコードは同時に読み込まず、新テーブルの内容を使います。ヘッダがないペルソナでは旧レコードの読み込みを継続する段階移行方式とします。
+- 再構成したアセットは、`asset_type="expression"`、`asset_key="default"`、`payload={"expressions": [...]}` の形式で後続処理へ渡します。
+- expressionヘッダがある場合は専用テーブルの内容を使います。ヘッダがない場合は旧 `persona_assets` のレコードを使わず、生成器が従来の `config_paths` からJSONを読み込みます。この方針はscene、camera、wardrobe、environmentにも共通です。
 - DBにJSONの配列順を保持する列はありません。元JSONの並びが必要になった場合は順序列の追加が必要です。順序を使わない場合でも、読み込みクエリには安定した `expression_key` 順を指定します。
 
 ## JSON反映処理

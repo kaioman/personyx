@@ -6,7 +6,7 @@ Lotta の `scene.json` をペルソナに関連付けてデータベースで管
 
 対象ファイル: [scene.json](../../personyx/bot/configs/personas/Lotta/assets/scene.json)
 
-本書は提案であり、テーブルや読み込み処理の実装はまだ行いません。
+本書ではテーブル設計と現行実装を記録します。scene用テーブル、JSON反映スクリプト、BotのDB読み込み処理は実装済みです。
 
 ## テーブル構成
 
@@ -81,7 +81,7 @@ Lotta の `scene.json` をペルソナに関連付けてデータベースで管
 
 ## 読み込みロジックへの変更案
 
-[comfyui_service.py](../../personyx/bot/services/comfyui_service.py) は、従来の `persona_assets` テーブルからアセットを読み込んでいます。sceneについては新しいヘッダ・詳細・カタログ・対応テーブルを読み、次のJSON構造を再構成します。
+[comfyui_service.py](../../personyx/bot/services/comfyui_service.py) は、sceneヘッダ・詳細・グループカタログ・対応テーブルからデータを読み、次のJSON構造を再構成します。
 
 - `_scene_group_catalog`: グループキーと表示名の辞書
 - `absence_tags`: `top`・`bottom` の辞書
@@ -89,7 +89,7 @@ Lotta の `scene.json` をペルソナに関連付けてデータベースで管
 
 再構成したsceneを、従来どおり `asset_type="scene"`、`asset_key="default"`、`payload=<再構成したJSON>` のアセット要素として後続処理へ渡します。これにより、DB読み込み先を変更しながら、後続処理が期待するアセット形式を維持します。
 
-sceneの新テーブルへの切り替え後は、旧 `persona_assets` のsceneレコードを同時に読み込まないようにします。ほかの未移行アセットでは `persona_assets` の読み込みを継続します。汎用テーブル自体は削除しません。
+移行対象の5種類（scene、camera、expression、wardrobe、environment）は、旧 `persona_assets` のレコードを読み込みません。専用テーブルにヘッダがある場合はそのデータを使い、ヘッダがない場合は生成器が従来の `config_paths` からJSONを読み込みます。`persona_assets` テーブルに残る対象レコードは、この読み込み経路では参照されません。
 
 ## 反映処理で検証する事項
 

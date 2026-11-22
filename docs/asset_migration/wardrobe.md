@@ -8,7 +8,7 @@
 
 衣装アセットはペルソナに関連付けます。1ペルソナにつき1つのwardrobeヘッダを持ち、ヘッダにoutfitとinnerwear styleを関連付けます。
 
-現時点でモデルファイルとBotのDB読み込み処理は追加されています。Alembic revisionとJSON反映スクリプトは未作成のため、DBスキーマの適用とJSONからDBへの同期は今後の対応です。
+wardrobe用モデル、Alembic revision、JSON反映スクリプト、BotのDB読み込み処理は実装済みです。JSONファイルは引き続き保持し、同期スクリプトからDBを更新します。
 
 ## テーブル構成
 
@@ -93,13 +93,13 @@ JSONの `name` はIDから推測して追加した表示用データです。各
 - innerwear style詳細の `innerwear_style_key` をJSONの `id` に戻し、列の値と `extension_jsonb` を合わせて `innerwear_sets.styles` 配列を構成します。
 - 再構成したアセットは `asset_type="wardrobe"`、`asset_key="default"`、`payload=<再構成したJSON>` の形式で `persona_conf["assets"]` に渡します。
 - `generate_images` はdefaultのwardrobe payloadを取り出し、`PonyPromptGenerator` の `wardrobe_conf` に渡します。
-- wardrobeヘッダがある場合、旧 `persona_assets` のwardrobeレコードは同時に使いません。ヘッダがない場合は旧レコードの読み込みを継続し、DBに専用ヘッダがないペルソナでは生成器が従来の `config_paths` からJSONを読み込みます。
+- wardrobeヘッダがある場合は専用テーブルの内容を使います。ヘッダがない場合は旧 `persona_assets` のレコードを使わず、生成器が従来の `config_paths` からJSONを読み込みます。この方針はscene、camera、expression、environmentにも共通です。
 
 詳細行はキー順で取得します。元JSONの配列順を保持する列はありません。配列順を生成結果や表示上の要件として保持する必要が生じた場合は、順序列の追加が必要です。
 
 ## JSON反映処理
 
-JSONファイルを保持し、Pythonスクリプトからwardrobeヘッダとoutfit・innerwear style詳細を作成または更新する方針です。既存ヘッダの詳細行はJSONの内容で置き換えます。スクリプト作成後、dry-runと通常実行のコマンドを[アセット設定のDB反映コマンド](sync_commands.md)に追加します。
+JSONファイルを保持し、Pythonスクリプトからwardrobeヘッダとoutfit・innerwear style詳細を作成または更新します。既存ヘッダの詳細行はJSONの内容で置き換えます。dry-runと通常実行のコマンドは[アセット設定のDB反映コマンド](sync_commands.md)を参照してください。
 
 ## 反映処理で検証する事項
 

@@ -8,7 +8,7 @@
 
 本書では、環境アセットをペルソナに関連付けます。1ペルソナにつき1つの環境ヘッダを持ち、場所・照明・質感の設定を詳細テーブルに保存します。
 
-環境用モデル、Alembic revision、JSON反映スクリプトは作成済みです。DBへの反映は完了しています。Botの生成処理で環境設定をDBから読み込む対応は未実装で、現状は従来どおりJSONファイルが使われます。
+環境用モデル、Alembic revision、JSON反映スクリプト、およびBotのDB読み込み処理は実装済みです。DBへの反映も完了しています。JSONファイルは引き続き保持し、同期スクリプトからDBを更新します。
 
 ## テーブル構成
 
@@ -60,11 +60,11 @@
 
 ## 読み込みロジック
 
-Botの新テーブルからの読み込みは未実装です。実装時は `PersonaEnvironmentAssets` と `PersonaEnvironments` から従来のJSON形式を再構成し、`PonyPromptGenerator` の `environment_conf` に渡します。
+Botは `PersonaEnvironmentAssets` と `PersonaEnvironments` から従来のJSON形式を再構成し、`PonyPromptGenerator` の `environment_conf` に渡します。
 
 - 詳細行の `environment_type` ごとに `locations`、`lightings`、`textures` 配列を作ります。
 - `environment_key` をJSONの `id` に戻し、`tags`、`description` と `extension_jsonb` の値を合わせて各要素を再構成します。
-- 新しい環境ヘッダがあるペルソナではDBの内容を使い、旧 `persona_assets` のenvironmentレコードは同時に使いません。ヘッダがないペルソナでは既存のJSON読み込みを継続する段階移行方式とします。
+- 環境ヘッダがある場合は専用テーブルの内容を使います。ヘッダがない場合は旧 `persona_assets` のレコードを使わず、生成器が従来の `config_paths` からJSONを読み込みます。この方針はscene、camera、expression、wardrobeにも共通です。
 - JSONの配列順を保持する列はありません。順序が必要になった場合は順序列の追加が必要です。順序に依存しない場合も、読み込みクエリではカテゴリとキーによる安定した順序を指定します。
 
 ## JSON反映処理
