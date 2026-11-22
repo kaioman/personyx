@@ -141,3 +141,11 @@ class Personas(BaseModel):
         uselist=False,
         cascade="all, delete-orphan",
     )
+
+    # リレーション: 環境アセット設定
+    environment_asset = relationship(
+        "PersonaEnvironmentAssets",
+        back_populates="persona",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )

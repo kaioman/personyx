@@ -22,6 +22,8 @@ from .persona_expression import PersonaExpressions
 from .persona_wardrobe_assets import PersonaWardrobeAssets
 from .persona_wardrobe_outfits import PersonaWardrobeOutfits
 from .persona_wardrobe_innerwear_styles import PersonaWardrobeInnerwearStyles
+from .persona_environment_assets import PersonaEnvironmentAssets
+from .persona_environments import PersonaEnvironments
 
 __all__ = [
     "Users", 
@@ -48,4 +50,6 @@ __all__ = [
     "PersonaWardrobeAssets",
     "PersonaWardrobeOutfits",
     "PersonaWardrobeInnerwearStyles",
+    "PersonaEnvironmentAssets",
+    "PersonaEnvironments",
 ]

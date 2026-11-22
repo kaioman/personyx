@@ -8,7 +8,7 @@
 $personaId = "<対象ペルソナのUUID>"
 ```
 
-各スクリプトは、既定でペルソナ名 `Lotta` のJSONを読み込みます。別のペルソナを対象にする場合は、`--persona-name` にDB上のペルソナ名を指定してください。JSONファイルの場所を変更する場合は、それぞれ `--scene-json`、`--camera-json` または `--expressions-json` を指定できます。
+各スクリプトは、既定でペルソナ名 `Lotta` のJSONを読み込みます。別のペルソナを対象にする場合は、`--persona-name` にDB上のペルソナ名を指定してください。JSONファイルの場所を変更する場合は、各スクリプトのJSONオプションを指定できます。
 
 ## scene.json
 
@@ -64,6 +64,20 @@ python .\personyx\scripts\sync_wardrobe.py --persona-id $personaId --persona-nam
 
 ```powershell
 python .\personyx\scripts\sync_wardrobe.py --persona-id $personaId --persona-name Lotta
+```
+
+## environments.json
+
+まず `--dry-run` でDB更新を試行します。dry-runではトランザクションをロールバックするため、DBには保存されません。
+
+```powershell
+python .\personyx\scripts\sync_environment.py --persona-id $personaId --persona-name Lotta --dry-run
+```
+
+確認後、`--dry-run` を外してDBへ反映します。
+
+```powershell
+python .\personyx\scripts\sync_environment.py --persona-id $personaId --persona-name Lotta
 ```
 
 ## 補足

@@ -55,6 +55,8 @@ from models.persona_expression import PersonaExpressions # noqa: F401
 from models.persona_wardrobe_assets import PersonaWardrobeAssets # noqa: F401
 from models.persona_wardrobe_outfits import PersonaWardrobeOutfits # noqa: F401
 from models.persona_wardrobe_innerwear_styles import PersonaWardrobeInnerwearStyles # noqa: F401
+from models.persona_environment_assets import PersonaEnvironmentAssets # noqa: F401
+from models.persona_environments import PersonaEnvironments # noqa: F401
 
 target_metadata = BaseModel.metadata
 

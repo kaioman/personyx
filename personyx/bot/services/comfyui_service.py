@@ -25,6 +25,17 @@ class ComfyUIService:
         ):
         """
         コンストラクタ
+
+        Parameters
+        ----------
+        gemini_client : GeminiClient
+            GeminiClientのインスタンス
+        comfyui_config : ComfyUIModel
+            ComfyUIの設定モデル
+        charspec_conf_path : str
+            キャラクター仕様JSONのパス
+        db_session_factory : Optional[sessionmaker[Session]], optional
+            SQLAlchemyのセッションファクトリ。デフォルトはNone
         """
 
         # GeminiClientインスタンスを取得
@@ -76,9 +87,23 @@ class ComfyUIService:
         with open(comfyui_workflow_path, "r") as f:
             workflow = json.load(f)
 
+        # ワークフローが辞書型であることを確認
+        if not isinstance(workflow, dict):
+            app_logger.error(f"Invalid workflow format: {comfyui_workflow_path}")
+            raise ValueError(f"ワークフローの形式が無効です: {comfyui_workflow_path}")
+
+        # ワークフローを返す
         return workflow
 
     def _load_json(self, path):
+        """
+        指定したJSONパスを読み込んでdictで返す
+
+        Parameters
+        ----------
+        path : str
+            JSONファイルのパス
+        """
 
         # 指定したJSONパスを読み込んでdictで返す
         with open(path, "r", encoding="utf-8") as f:
@@ -89,6 +114,25 @@ class ComfyUIService:
         persona_name: Optional[str] = None,
         group_name: Optional[str] = None,
         user_id: Optional[str] = None) -> str:
+        """
+        ペルソナ設定がDBに見つからない場合のメッセージを構築する
+
+        Parameters
+        ----------
+        persona_name : Optional[str]
+            ペルソナ名
+        group_name : Optional[str]
+            グループ名
+        user_id : Optional[str]
+            ユーザーID
+
+        Returns
+        -------
+        str
+            構築されたメッセージ
+        """
+
+        # メッセージを構築する
         persona_label = persona_name or "対象のペルソナ"
         group_label = f"(グループ: {group_name}) " if group_name else ""
         user_label = f"(user_id: {user_id}) " if user_id else ""
@@ -121,6 +165,7 @@ class ComfyUIService:
         from web.models.persona_scene_groups import PersonaSceneGroups
         from web.models.persona_scenes import PersonaScenes
 
+        # ペルソナのシーンアセットを取得する
         scene_asset = (
             session.query(PersonaSceneAssets)
             .filter_by(persona_id=persona_id)
@@ -129,6 +174,7 @@ class ComfyUIService:
         if scene_asset is None:
             return None
 
+        # シーンアセットに関連するシーングループ、シーン、グループリンクを取得する
         group_rows = (
             session.query(PersonaSceneGroups)
             .filter_by(scene_asset_id=scene_asset.id)
@@ -147,6 +193,7 @@ class ComfyUIService:
             .all()
         )
 
+        # シーングループIDをキーにしてグループキーを取得する辞書を作成
         group_key_by_id = {group.id: group.group_key for group in group_rows}
         groups_by_scene_id: dict = {}
         for link in group_links:
@@ -154,6 +201,7 @@ class ComfyUIService:
                 group_key_by_id[link.scene_group_id]
             )
 
+        # シーン情報を辞書形式で構築する
         scene_logic = []
         for scene in scene_rows:
             item = {
@@ -174,10 +222,12 @@ class ComfyUIService:
                 },
             }
 
+            # シーンに関連するシーングループを取得して追加する
             scene_groups = groups_by_scene_id.get(scene.id)
             if scene_groups:
                 item["scene_groups"] = scene_groups
 
+            # シーンの推奨解像度を取得して追加する
             width = scene.suggested_resolution_width
             height = scene.suggested_resolution_height
             if width is not None or height is not None:
@@ -186,8 +236,10 @@ class ComfyUIService:
                     "height": height,
                 }
 
+            # シーン情報をリストに追加する
             scene_logic.append(item)
 
+        # シーンアセットの情報を辞書形式で返す
         return {
             "_scene_group_catalog": {
                 group.group_key: group.group_label
@@ -220,6 +272,7 @@ class ComfyUIService:
         from web.models.persona_camera_angles import PersonaCameraAngles
         from web.models.persona_camera_assets import PersonaCameraAssets
 
+        # ペルソナのカメラアセットを取得する
         camera_asset = (
             session.query(PersonaCameraAssets)
             .filter_by(persona_id=persona_id)
@@ -228,6 +281,7 @@ class ComfyUIService:
         if camera_asset is None:
             return None
 
+        # カメラアセットに関連するカメラアングルを取得する
         angle_rows = (
             session.query(PersonaCameraAngles)
             .filter_by(camera_asset_id=camera_asset.id)
@@ -235,13 +289,17 @@ class ComfyUIService:
             .all()
         )
 
+        # カメラアングル情報を辞書形式で構築する
         camera_angles = []
         for angle in angle_rows:
+
+            # カメラアングルの extension_jsonb が辞書型であることを確認する
             if not isinstance(angle.extension_jsonb, dict):
                 raise ValueError(
                     f"カメラアングル {angle.camera_angle_key!r} の extension_jsonb はオブジェクトである必要があります"
                 )
 
+            # カメラアングル情報を辞書形式で構築する
             item = dict(angle.extension_jsonb)
             item.update({
                 "id": angle.camera_angle_key,
@@ -252,6 +310,7 @@ class ComfyUIService:
             })
             camera_angles.append(item)
 
+        # カメラアセットの情報を辞書形式で返す
         return {
             "camera_angles": camera_angles,
         }
@@ -276,6 +335,7 @@ class ComfyUIService:
         from web.models.persona_expression_assets import PersonaExpressionAssets
         from web.models.persona_expression import PersonaExpressions
 
+        # ペルソナの表情アセットを取得する
         expression_asset = (
             session.query(PersonaExpressionAssets)
             .filter_by(persona_id=persona_id)
@@ -284,6 +344,7 @@ class ComfyUIService:
         if expression_asset is None:
             return None
 
+        # 表情アセットに関連する表情を取得する
         expression_rows = (
             session.query(PersonaExpressions)
             .filter_by(expression_asset_id=expression_asset.id)
@@ -291,6 +352,7 @@ class ComfyUIService:
             .all()
         )
 
+        # 表情情報を辞書形式で構築する
         return {
             "expressions": [
                 {
@@ -326,16 +388,20 @@ class ComfyUIService:
         from web.models.persona_wardrobe_outfits import PersonaWardrobeOutfits
         from web.models.persona_wardrobe_innerwear_styles import PersonaWardrobeInnerwearStyles
 
+        # ペルソナの衣装アセットを取得する
         wardrobe_asset = (
             session.query(PersonaWardrobeAssets)
             .filter_by(persona_id=persona_id)
             .one_or_none()
         )
+
+        # 衣装アセットが存在しない場合はNoneを返す
         if wardrobe_asset is None:
             return None
         if not isinstance(wardrobe_asset.extension_jsonb, dict):
             raise ValueError(f"衣装アセットの extension_jsonb はオブジェクトである必要があります")
-        
+
+        # 衣装アセットに関連する衣装(アウター)とインナーの情報を取得する
         outfit_rows = (
             session.query(PersonaWardrobeOutfits)
             .filter_by(wardrobe_asset_id=wardrobe_asset.id)
@@ -349,12 +415,17 @@ class ComfyUIService:
             .all()
         )
 
+        # 衣装(アウター)情報を辞書形式で構築する
         outfits = []
         for row in outfit_rows:
+
+            # 衣装(アウター)の extension_jsonb が辞書型であることを確認する
             if not isinstance(row.extension_jsonb, dict):
                 raise ValueError(
                     f"衣装(アウター) {row.outfit_key!r} の extension_jsonb はオブジェクトである必要があります"
                 )
+
+            # 衣装(アウター)情報を辞書形式で構築する
             item = dict(row.extension_jsonb)
             item.update({
                 "id": row.outfit_key,
@@ -367,12 +438,17 @@ class ComfyUIService:
             })
             outfits.append(item)
 
+        # インナー情報を辞書形式で構築する
         styles = []
         for row in innerwear_rows:
+
+            # インナーの extension_jsonb が辞書型であることを確認する
             if not isinstance(row.extension_jsonb, dict):
                 raise ValueError(
                     f"インナー {row.innerwear_style_key!r} の extension_jsonb はオブジェクトである必要があります"
                 )
+
+            # インナー情報を辞書形式で構築する
             item = dict(row.extension_jsonb)
             item.update({
                 "id": row.innerwear_style_key,
@@ -382,9 +458,75 @@ class ComfyUIService:
             })
             styles.append(item)
 
+        # 衣装アセットの情報を辞書形式で返す
         payload = dict(wardrobe_asset.extension_jsonb)
         payload["outfits"] = outfits
         payload["innerwear_sets"] = {"styles": styles}
+        return payload
+
+    def _load_environment_asset_payload(
+        self,
+        session: Session,
+        persona_id: str,
+    ) -> Optional[dict]:
+        """
+        ペルソナの環境アセットの情報をDBから取得する
+                
+        Parameters
+        ----------
+        session : Session
+            SQLAlchemyのセッション
+        persona_id : str
+            ペルソナID
+        
+        Returns
+        -------
+        Optional[dict]
+            ペルソナの環境アセットの情報を含む辞書。
+            ペルソナの環境アセットが存在しない場合はNoneを返す。
+        """
+        from web.models.persona_environment_assets import PersonaEnvironmentAssets
+        from web.models.persona_environments import PersonaEnvironments
+
+        environment_asset = (
+            session.query(PersonaEnvironmentAssets)
+            .filter_by(persona_id=persona_id)
+            .one_or_none()
+        )
+        if environment_asset is None:
+            return None
+
+        environment_types = ("locations", "lightings", "textures")
+        payload = {environment_type: [] for environment_type in environment_types}
+        environment_rows = (
+            session.query(PersonaEnvironments)
+            .filter_by(environment_asset_id=environment_asset.id)
+            .order_by(
+                PersonaEnvironments.environment_type,
+                PersonaEnvironments.environment_key,
+            )
+            .all()
+        )
+
+        for row in environment_rows:
+            if row.environment_type not in payload:
+                raise ValueError(
+                    f"未対応の環境カテゴリです: {row.environment_type!r}"
+                )
+            if not isinstance(row.extension_jsonb, dict):
+                raise ValueError(
+                    f"環境設定 {row.environment_key!r} の "
+                    "extension_jsonb はオブジェクトである必要があります"
+                )
+
+            item = dict(row.extension_jsonb)
+            item.update({
+                "id": row.environment_key,
+                "tags": row.tags,
+                "description": row.description,
+            })
+            payload[row.environment_type].append(item)
+
         return payload
     
     def _load_persona_from_db(
@@ -455,6 +597,7 @@ class ComfyUIService:
             if persona is None:
                 return None, None, None, None
 
+            # アクティブなペルソナIDとペルソナ名を取得する
             active_persona_id = str(persona.id)
             persona_name = persona.name
 
@@ -485,10 +628,20 @@ class ComfyUIService:
                 .all()
             )
 
+            # シーン、カメラ、表情、衣装のアセットペイロードを取得する
             scene_payload = self._load_scene_asset_payload(session, persona.id)
             camera_payload = self._load_camera_asset_payload(session, persona.id)
             expression_payload = self._load_expression_asset_payload(session, persona.id)
             wardrobe_payload = self._load_wardrobe_asset_payload(session, persona.id)
+            environment_payload = self._load_environment_asset_payload(session, persona.id)
+
+            migrated_asset_types = {
+                "scene",
+                "camera",
+                "expression",
+                "wardrobe",
+                "environment",
+            }
 
             # ペルソナ設定を構築する
             persona_conf = dict(persona.persona_config or {})
@@ -502,36 +655,47 @@ class ComfyUIService:
                     "payload": row.payload
                 }
                 for row in asset_rows
-                if (scene_payload is None or row.asset_type != "scene")
-                and (camera_payload is None or row.asset_type != "camera")
-                and (expression_payload is None or row.asset_type != "expression")
-                and (wardrobe_payload is None or row.asset_type != "wardrobe")
+                if row.asset_type not in migrated_asset_types
             ]
+
+            # シーン、カメラ、表情、衣装のアセットペイロードが存在する場合は、ペルソナ設定に追加する
             if scene_payload is not None:
                 persona_conf["assets"].append({
                     "asset_type": "scene",
                     "asset_key": "default",
                     "payload": scene_payload,
+                    "source": "persona_scene_tables",
                 })
             if camera_payload is not None:
                 persona_conf["assets"].append({
                     "asset_type": "camera",
                     "asset_key": "default",
                     "payload": camera_payload,
+                    "source": "persona_camera_tables",
                 })
             if expression_payload is not None:
                 persona_conf["assets"].append({
                     "asset_type": "expression",
                     "asset_key": "default",
                     "payload": expression_payload,
+                    "source": "persona_expression_tables",
                 })
             if wardrobe_payload is not None:
                 persona_conf["assets"].append({
                     "asset_type": "wardrobe",
                     "asset_key": "default",
                     "payload": wardrobe_payload,
+                    "source": "persona_wardrobe_tables",
                 })
-
+            if environment_payload is not None:
+                persona_conf["assets"].append({
+                    "asset_type": "environment",
+                    "asset_key": "default",
+                    "payload": environment_payload,
+                    "source": "persona_environment_assets",
+                })
+            
+            # アセットファイル(参考画像)とワークフローオーバーライドをペルソナ設定に追加する
             persona_conf["asset_files"] = [
                 {
                     "asset_type": row.asset_type,
@@ -551,7 +715,8 @@ class ComfyUIService:
                 }
                 for row in workflow_overrides
             ]
-            
+
+            # ペルソナ設定、アクティブなペルソナID、ペルソナ名、キャラクタースペックを返す            
             return persona_conf, active_persona_id, persona_name, character_spec.config_json
 
     def _get_prompt_generator(
@@ -560,7 +725,8 @@ class ComfyUIService:
         scene_conf: Optional[dict] = None,
         camera_conf: Optional[dict] = None,
         expression_conf: Optional[dict] = None,
-        wardrobe_conf: Optional[dict] = None
+        wardrobe_conf: Optional[dict] = None,
+        environment_conf: Optional[dict] = None,
     ):
         """
         プロンプトジェネレーターを取得する
@@ -569,6 +735,16 @@ class ComfyUIService:
         ----------
         charspec_conf : Optional[dict]
             キャラクター仕様の設定
+        scene_conf : Optional[dict]
+            シーンの設定
+        camera_conf : Optional[dict]
+            カメラの設定
+        expression_conf : Optional[dict]
+            表情の設定
+        wardrobe_conf : Optional[dict]
+            衣装の設定
+        environment_conf : Optional[dict]
+            環境の設定
 
         Returns
         -------
@@ -581,9 +757,10 @@ class ComfyUIService:
             scene_conf=scene_conf,
             camera_conf=camera_conf,
             expression_conf=expression_conf,
-            wardrobe_conf=wardrobe_conf
+            wardrobe_conf=wardrobe_conf,
+            environment_conf=environment_conf,
         )
-    
+     
     def _generate_prompt(self, pony_generator: PonyPromptGenerator, rating_level):
         """
         プロンプトを生成する
@@ -633,6 +810,8 @@ class ComfyUIService:
             value : Any
                 シリアライズする値
             """
+
+            # 値がenum.Enumの場合は、その値を返す
             if isinstance(value, enum.Enum):
                 return value.value
             if isinstance(value, dict):
@@ -641,6 +820,7 @@ class ComfyUIService:
                 return [_serialize(v) for v in value]
             return value
 
+        # シリアライズされた辞書を返す
         return _serialize(raw_data)
 
     def _apply_comfyui_workflow(
@@ -737,14 +917,21 @@ class ComfyUIService:
             # 生成された画像を保存する
             gen_image_list = []
             if response and response["result"]:
+                # 生成された画像を保存する
                 for _, image_bytes in enumerate(response["result"]):
+                    # 生成された画像のファイル名を取得する
                     filename = client.get_gen_filename()
+                    # 生成された画像を保存するディレクトリを作成する
                     output_dir = "gen_images"
                     os.makedirs(output_dir, exist_ok=True)
+
+                    # 生成された画像を保存する
                     image_path = os.path.join(output_dir, filename)
                     with open(image_path, "wb") as image_file:
                         image_file.write(image_bytes)
                     app_logger.info(f"Generated image saved to: {image_path}")
+
+                    # 生成された画像のメタデータをシリアライズする
                     prompt_data = self._serialize_prompt_context(prompt_context)
                     selected_assets = prompt_context.selected_assets
                     selecetd_assets_data = {}
@@ -752,9 +939,12 @@ class ComfyUIService:
                         selecetd_assets_data = asdict(selected_assets)
                         prompt_data["selected_assets"] = selecetd_assets_data
 
+                    # 生成された画像のワークフローデータを取得する
                     workflow_data_json = (response.get("metadata") or {}).get("workflow")
                     if workflow_data_json is not None:
                         prompt_data["workflow"] = workflow_data_json
+
+                    # 生成された画像の情報をリストに追加する
                     gen_image_list.append({
                         "filename": filename,
                         "image_bytes": image_bytes,
@@ -770,6 +960,7 @@ class ComfyUIService:
             else:
                 app_logger.warning("No images were generated from ComfyUI.")
 
+            # 生成された画像情報のリストを返す
             return gen_image_list
         except Exception:
             raise
@@ -807,6 +998,14 @@ class ComfyUIService:
         camera_conf = None
         expression_conf = None
         wardrobe_conf = None
+        environment_conf = None
+        asset_sources = {
+            "scene": "config_paths_json",
+            "camera": "config_paths_json",
+            "expression": "config_paths_json",
+            "wardrobe": "config_paths_json",
+            "environment": "config_paths_json",
+        }
 
         # character_secを取得
         if user_id and self.db_session_factory:
@@ -816,6 +1015,8 @@ class ComfyUIService:
                 persona_name, 
                 character_spec_json
             ) = self._load_persona_from_db(user_id, group_name)
+
+            # ペルソナ設定がDBに存在しない場合は、警告メッセージをログに出力して空のリストを返す
             if loaded_persona_conf is None:
                 message = self._build_missing_persona_config_message(
                     persona_name=persona_name,
@@ -827,16 +1028,34 @@ class ComfyUIService:
                 app_logger.warning(message)
                 return []
 
+            # キャラクター仕様をDBから取得したものに置き換える
             charspec_conf = character_spec_json or self.charspec_conf
-            default_asset_payloads = {
-                asset["asset_type"]: asset["payload"]
+            default_assets = {
+                asset["asset_type"]: asset
                 for asset in loaded_persona_conf.get("assets", [])
                 if asset["asset_key"] == "default"
             }
-            scene_conf = default_asset_payloads.get("scene")
-            camera_conf = default_asset_payloads.get("camera")
-            expression_conf = default_asset_payloads.get("expression")
-            wardrobe_conf = default_asset_payloads.get("wardrobe")
+            dedicated_asset_sources = {
+                "scene": "persona_scene_tables",
+                "camera": "persona_camera_tables",
+                "expression": "persona_expression_tables",
+                "wardrobe": "persona_wardrobe_tables",
+                "environment": "persona_environment_assets",
+            }
+            dedicated_asset_payloads = {}
+
+            for asset_type, expected_source in dedicated_asset_sources.items():
+                asset = default_assets.get(asset_type)
+                if asset is None or asset.get("source") != expected_source:
+                    continue
+                asset_sources[asset_type] = expected_source
+                dedicated_asset_payloads[asset_type] = asset["payload"]
+            
+            scene_conf = dedicated_asset_payloads.get("scene")
+            camera_conf = dedicated_asset_payloads.get("camera")
+            expression_conf = dedicated_asset_payloads.get("expression")
+            wardrobe_conf = dedicated_asset_payloads.get("wardrobe")
+            environment_conf = dedicated_asset_payloads.get("environment")
 
             app_logger.info(
                 f"Loaded persona config from DB: persona_id={active_persona_id},"
@@ -844,18 +1063,45 @@ class ComfyUIService:
             )
             workflow_overrides = loaded_persona_conf.get("workflow_overrides", [])
 
+        def _list_count(payload: Optional[dict], *keys: str) -> int | str:
+            value = payload
+            for key in keys:
+                if not isinstance(value, dict):
+                    return "n/a"
+                value = value.get(key)
+            return len(value) if isinstance(value, list) else "n/a"
+
+        app_logger.info(
+            "Prompt asset sources/counts: "
+            f"scene={asset_sources['scene']}"
+            f"(items={_list_count(scene_conf, 'scene_logic')}),"
+            f"camera={asset_sources['camera']}"
+            f"(angles={_list_count(camera_conf, 'camera_angles')}),"
+            f"expression={asset_sources['expression']}"
+            f"(items={_list_count(expression_conf, 'expressions')}),"
+            f"wardrobe={asset_sources['wardrobe']}"
+            f"(outfits={_list_count(wardrobe_conf, 'outfits')},"
+            f"innerwear_styles={_list_count(wardrobe_conf, 'innerwear_sets', 'styles')}),"
+            f"environment={asset_sources['environment']}"
+            f"(locations={_list_count(environment_conf, 'locations')},"
+            f"lightings={_list_count(environment_conf, 'lightings')},"
+            f"textures={_list_count(environment_conf, 'textures')})"
+        )
+
         # プロンプトGenerator取得
         prompt_generator = self._get_prompt_generator(
             charspec_conf=charspec_conf,
             scene_conf=scene_conf,
             camera_conf=camera_conf,
             expression_conf=expression_conf,
-            wardrobe_conf=wardrobe_conf
+            wardrobe_conf=wardrobe_conf,
+            environment_conf=environment_conf,
         )
 
         # プロンプトを生成する
         prompt_context = self._generate_prompt(prompt_generator, rating_level)
 
+        # ワークフローオーバーライドのデフォルトを取得する
         default_api_override = next(
             (
                 row for row in workflow_overrides
