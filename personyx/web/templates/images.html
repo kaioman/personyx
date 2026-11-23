@@ -21,7 +21,9 @@
             </nav>
             <div class="auth-actions">
                 {% if user_name %}
-                    <span class="auth-welcome">👤 {{ user_name }} さん</span>
+                    <span class="auth-welcome" title="{{user_name}}">
+                        👤 <span class="auth-username">{{ user_name }}</span>
+                    </span>
                     <a href="/logout" class="btn btn-discord btn-small">ログアウト</a>
                 {% else %}
                     <a href="/login" class="btn btn-discord">Discordでログイン</a>

@@ -47,12 +47,23 @@ body {
     display: flex;
     align-items: center;
     gap: 0.8rem;
+    min-width: 0;
 }
 
 .auth-welcome {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 14rem;
     color: #ffffff;
     font-weight: 600;
     font-size: 0.95rem;
+}
+
+.auth-username {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .btn-blue {
@@ -417,6 +428,11 @@ body {
 
 /* レスポンシブ対応 */
 @media (max-width: 600px) {
+
+    .auth-welcome {
+        max-width: clamp(4.5rem, 24vw, 7.5rem);
+    }
+
     .gallery-controls {
         flex-direction: column;
         align-items: stretch;
