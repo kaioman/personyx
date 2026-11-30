@@ -1,0 +1,27 @@
+<header class="app-header">
+    <div class="header-container">
+        <a href="{{ url_for('main.index') }}" class="brand">
+            <img src="{{ url_for('static', filename='images/brand/personyx-logo-light.svg')}}" alt="Personyx">            
+        </a>
+        <nav class="nav-links" aria-label="メインナビゲーション">
+            <a href="{{ url_for('main.index') }}"
+                {% if request.endpoint == 'main.index' %}class="active" aria-current="page"{% endif %}>
+                Home
+            </a>
+            <a href="{{ url_for('images.images') }}"
+                {% if request.endpoint == 'images.images' %}class="active" aria-current="page"{% endif %}>
+                Gallery
+            </a>
+        </nav>
+        <div class="auth-actions">
+            {% if session.get('user_name') %}
+                <span class="auth-welcome" title="{{ session.get('user_name') }}">
+                    👤 <span class="auth-username">{{ session.get('user_name') }}</span>
+                </span>
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-discord btn-small">ログアウト</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}" class="btn btn-discord btn-small">ログイン</a>
+            {% endif %}
+        </div>
+    </div>
+</header>

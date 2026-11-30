@@ -1,0 +1,164 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6rem 1.2rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    color: #333;
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.btn:hover {
+    background: #f5f5f5;
+}
+
+.btn-discord {
+    border-color: #5865f2;
+    background: #5865f2;
+    color: #fff;
+}
+
+.btn-discord:hover {
+    border-color: #4854d3;
+    background: #4854d3;
+}
+
+.btn-small {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+}
+
+.app-header {
+    display: flex;
+    min-height: 60px;
+    align-items: center;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid #e4e7ef;
+    background: #fff;
+    color: #202432;
+    box-shadow: 0 2px 4px rgb(24 31 56 / 6%);
+}
+
+.header-container {
+    display: flex;
+    width: 100%;
+    max-width: 1200px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 auto;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.brand img {
+    display: block;
+    width: auto;
+    height: 34px;
+}
+
+.nav-links {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.nav-links a {
+    color: #687083;
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: #202432;
+}
+
+.auth-actions {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.auth-welcome {
+    display: inline-flex;
+    max-width: 14rem;
+    min-width: 0;
+    align-items: center;
+    color: #202432;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.auth-username {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .app-header {
+        height: auto;
+        padding: 0.75rem 1rem;
+    }
+
+    .header-container {
+        display: grid;
+        grid-template-areas: 
+            "brand auth"
+            "nav nav";
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.65rem 1rem;
+    }
+
+    .brand {
+        grid-area: brand;
+    }
+
+    .brand img {
+        height: 30px;
+    }
+
+    .nav-links {
+        grid-area: nav;
+        justify-content: center;
+        gap: 1.5rem;
+        padding-top: 0.65rem;
+        border-top: 1px solid #e4e7ef;
+    }
+
+    .auth-actions {
+        grid-area: auth;
+        gap: 0.4rem;
+    }
+
+    .auth-actions .btn {
+        padding: 0.4rem 0.65rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+
+    .auth-welcome {
+        max-width: clamp(4.5rem, 24vw, 7.5rem);
+    }
+}

@@ -1,69 +1,12 @@
 * {
-    box-sizing: border-box;
     margin: 0;
     padding: 0;
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: #ffffff;
     color: #333333;
     line-height: 1.5;
-}
-
-/* 共通ボタンコンポーネント */
-.btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.6rem 1.2rem;
-    font-size: 0.95rem;
-    font-weight: 500;
-    border-radius: 6px;
-    border: 1px solid #ccc;
-    background: #fff;
-    color: #333;
-    cursor: pointer;
-    text-decoration: none;
-    transition: background 0.2s, border-color 0.2s;
-}
-
-.btn:hover {
-    background: #f5f5f5;
-}
-
-.btn-discord {
-    background: #5865F2;
-    color: #ffffff;
-    border-color: #5865F2;
-}
-
-.btn-discord:hover {
-    background: #4854d3;
-    border-color: #4854d3;
-}
-
-.auth-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    min-width: 0;
-}
-
-.auth-welcome {
-    display: inline-flex;
-    align-items: center;
-    min-width: 0;
-    max-width: 14rem;
-    color: #ffffff;
-    font-weight: 600;
-    font-size: 0.95rem;
-}
-
-.auth-username {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .btn-blue {
@@ -75,58 +18,6 @@ body {
 .btn-blue:hover {
     background: #005a9e;
     border-color: #005a9e;
-}
-
-.btn-small {
-    padding: 0.4rem 0.8rem;
-    font-size: 0.85rem;
-
-}
-
-/* ダークトーンナビ */
-.app-header {
-    background-color: #1a1a1a;
-    color: #ffffff;
-    padding: 0 1.5rem;
-    height: 60px;
-    display: flex;
-    align-items: center;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-.header-container {
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.app-header .brand {
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: #ffffff;
-    text-decoration: none;
-    letter-spacing: -0.5px;
-}
-
-.nav-links {
-    display: flex;
-    gap: 1.5rem;
-}
-
-.nav-links a {
-    color: #cccccc;
-    text-decoration: none;
-    font-size: 0.95rem;
-    font-weight: 500;
-    transition: color 0.2s;
-}
-
-.nav-links a:hover,
-.nav-links a:active {
-    color: #ffffff;
 }
 
 /* メインコンテンツレイアウト */
@@ -429,52 +320,10 @@ body {
 /* レスポンシブ対応 */
 @media (max-width: 600px) {
 
-    .auth-welcome {
-        max-width: clamp(4.5rem, 24vw, 7.5rem);
-    }
-
     .gallery-controls {
         flex-direction: column;
         align-items: stretch;
         gap: 0.8rem;
-    }
-
-    .app-header {
-        height: auto;
-        padding: 0.75rem 1rem;
-    }
-
-    .header-container {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        grid-template-areas: 
-            "brand auth"
-            "nav nav";
-        gap: 0.65rem 1rem;
-    }
-    
-    .app-header .brand {
-        grid-area: brand;
-        align-self: center;
-    }
-
-    .auth-actions {
-        grid-area: auth;
-        gap: 0.4rem;
-    }
-
-    .auth-actions .btn {
-        white-space: nowrap;
-        padding: 0.4rem 0.65rem;
-        font-size: 0.8rem;
-    }
-
-    .nav-links {
-        grid-area: nav;
-        justify-content: center;
-        gap: 1.5rem;
-        padding-top: 0.65rem;
-        border-top: 1px solid #333;
     }
 
     .gallery-controls {

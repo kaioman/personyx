@@ -1,22 +1,103 @@
 <!doctype html>
 <html lang="ja">
   <head>
-    <meta charset="utf-8" />
-    <title>Personyx Album</title>
-    <style>
-      body { font-family: Arial, sans-serif; margin: 2rem; }
-      h1 { color: #34495e; }
-      ul { list-style: none; padding-left: 0; }
-      li { margin-bottom: 0.5rem; }
-      .entry { border: 1px solid #ddd; padding: 1rem; margin-bottom: 1rem; }
-      .path { font-weight: bold; }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Discordで生成した画像を楽しむPersonyx">
+    <title>Personyx | 画像を楽しむ、次のアイデアへ</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
   </head>
   <body>
-    <h1>Welcome to Personyx</h1>
+    <!-- アプリケーション共通のダークトーンヘッダー -->
+    {% include "partials/_header.html" %}
 
-    <div>
-      <a href="/images">View Gallery</a>
-    </div>
+    <!-- メインコンテンツ領域 -->
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <h1>画像を楽しむ、次のアイデアへ</h1>
+          <p class="hero-description">
+            Discord連携で生成した画像を、ギャラリーで見つけて楽しめます。
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="{{ url_for('images.images') }}">ギャラリーを見る</a>
+            {% if not session.get('user_name') %}
+              <a class="btn btn-secondary" href="{{ url_for('auth.login') }}">ログイン</a>
+            {% endif %}
+          </div>
+        </div>
+        <div class="hero-visual">
+          <img
+            src="{{ url_for('static', filename='images/brand/logo-eyecatch-light.svg') }}"
+            alt="Personyx"
+            fetchpriority="high"
+          >          
+        </div>
+      </section>
+
+      <section class="features" aria-labelledby="features-title">
+        <div class="section-heading">
+          <p class="section-eyebrow">FEATURES</p>
+          <h2 id="features-title">Personyxでできること</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-icon feature-icon-gallery" aria-hidden="true"></span>
+            <h2>Gallery</h2>
+            <p>生成した画像を一覧で楽しめます</p>
+            <a class="feature-link" href="{{ url_for('images.images') }}">ギャラリーを見る</a>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon feature-icon-lab" aria-hidden="true"></span>
+            <h2>Lab</h2>
+            <p>プロンプトや設定を調整しながら画像を生成します</p>
+            <span class="feature-status">準備中</span>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon feature-icon-persona" aria-hidden="true"></span>
+            <h2>Persona</h2>
+            <p>キャラクターや生成スタイルを選びます</p>
+            <span class="feature-status">準備中</span>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon feature-icon-history" aria-hidden="true"></span>
+            <h2>History</h2>
+            <p>過去の生成内容や設定を振り返ります</p>
+            <span class="feature-status">準備中</span>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <a class="footer-brand" href="{{ url_for('main.index') }}">Personyx</a>
+        <div class="footer-links">
+          <div>
+            <h2>サービス</h2>
+            <ul>
+              <li><a href="{{ url_for('images.images') }}">Gallery</a></li>
+              <li><span>Lab <small>準備中</small></span></li>
+              <li><span>Persona <small>準備中</small></span></li>
+              <li><span>History <small>準備中</small></span></li>
+            </ul>
+          </div>
+          <div>
+            <h2>法的情報</h2>
+            <ul>
+              <li><span>利用規約 <small>準備中</small></span></li>
+              <li><span>個人情報の取り扱い <small>準備中</small></span></li>
+              <li><span>特定商取引法に基づく表記 <small>準備中</small></span></li>
+            </ul>
+          </div>
+        </div>
+        <p class="footer-meta">© Personyx <span>Version {{ config.APP_VERSION }}</span></p>
+      </div>
+    </footer>
   </body>
 </html>
