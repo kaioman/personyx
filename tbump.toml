@@ -1,0 +1,13 @@
+[version]
+current = "0.1.0"
+regex = '''
+(?P<major>0|[1-9]\d*)
+\.
+(?P<minor>0|[1-9]\d*)
+\.
+(?P<patch>0|[1-9]\d*)
+'''
+
+[git]
+message_template = "Bump version to {new_version}"
+tag_template = "v{new_version}"

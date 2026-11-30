@@ -112,6 +112,10 @@ Pythonをホストで直接実行する場合は、BotとWebそれぞれの`requ
 ```powershell
 docker-compose --env-file .\.env --env-file .\.env.dev down
 ```
+## バージョンとリリース
+
+アプリケーションのバージョンは、リポジトリルートの`tbump.toml`で管理します。
+バージョン更新とGitタグの作成手順は[運用手順](docs/reference/operations.md)を参照してください。
 
 ## Discordでの利用
 
