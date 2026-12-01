@@ -7,6 +7,8 @@ from web.routes.auth import auth_bp
 from web.routes.images import images_bp
 from web.routes.main import main_bp
 
+APP_VERSION = "0.1.0"
+
 def create_app():
     """
     Flaskアプリファクトリ。重い初期化はここで行う
@@ -17,7 +19,7 @@ def create_app():
 
     # Flaskインスタンス生成
     app = Flask(__name__, template_folder="templates")
-    app.config["APP_VERSION"] = os.environ.get("APP_VERSION", "dev")
+    app.config["APP_VERSION"] = APP_VERSION
     app.secret_key = os.environ.get("FLASK_SECRET_KEY", os.urandom(24))
 
     # nginx などのリバースプロキシ経由でのプロトコル・ホスト情報を正しく処理
