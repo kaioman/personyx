@@ -99,6 +99,7 @@ services:
       - ../personyx/bot:/app/bot
       - ../personyx/web:/app/web
       - ../personyx/shared:/app/shared
+      - ../personyx/scripts:/app/scripts
       - ../personyx/web/alembic.ini:/app/web/alembic.ini
       - ../personyx/bot/gen_images:/app/gen_images
       - ${HOST_KEY_PATH:-~/.config/gcp/secret/prod/uw_private_key.pem}:/app/secret/uw_private_key.pem:ro

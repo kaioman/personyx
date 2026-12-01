@@ -68,12 +68,10 @@ def sync_camera(persona_id: UUID, persona_name: str, data: dict, dry_run: bool) 
             if camera_asset is None:
                 camera_asset = PersonaCameraAssets(
                     persona_id=persona.id,
-                    target_model=data["target_model"],
                 )
                 session.add(camera_asset)
                 session.flush()
             else:
-                camera_asset.target_model = data["target_model"]
                 session.query(PersonaCameraAngles).filter_by(
                     camera_asset_id=camera_asset.id
                 ).delete(synchronize_session=False)
