@@ -1,5 +1,9 @@
 document.addEventListener("DOMContentLoaded", () => {
     const grid = document.getElementById("imageGrid");
+    
+    // グリッドが無ければ処理を抜ける
+    if (!grid) return;
+
     const ITEMS_PER_PAGE = parseInt(grid.dataset.itemsPerPage, 10) || 24;
     const loadMoreBtn = document.getElementById("loadMoreBtn");
     const modal = document.getElementById("imageDetailModal");
@@ -7,9 +11,38 @@ document.addEventListener("DOMContentLoaded", () => {
     const modalClose = document.getElementById("modalClose");
     const downloadBtn = document.getElementById("downloadBtn");
 
-    // グリッドが無ければ処理を抜ける
-    if (!grid) return;
+    const setGalleryImageState = (image, state) => {
+        const wrapper = image.closest(".image-wrapper");
+        if (!wrapper) return;
 
+        wrapper.classList.remove("is-loading", "is-loaded", "has-error");
+        wrapper.classList.add(state);
+    };
+
+    grid.querySelectorAll(".image-wrapper img").forEach((image) => {
+        image.addEventListener("load", () => setGalleryImageState(image, "is-loaded"));
+        image.addEventListener("error", () => setGalleryImageState(image, "has-error"));
+        
+        if (image.complete) {
+            setGalleryImageState(
+                image,
+                image.naturalWidth > 0 ? "is-loaded" : "has-error"
+            );
+        }
+    });
+
+    const setModalImageState = (state) => {
+        if (!modal) return;
+
+        modal.classList.remove("is-loading", "is-loaded", "has-error");
+        modal.classList.add(state);
+    };
+
+    if (modalImg) {
+        modalImg.addEventListener("load", () => setModalImageState("is-loaded"));
+        modalImg.addEventListener("error", () => setModalImageState("has-error"));
+    }
+    
     // load moreボタン
     if (loadMoreBtn) {
         loadMoreBtn.addEventListener("click", () => {
@@ -72,11 +105,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (e.target.classList.contains("preview-btn") || !e.target.closest(".meta-overlay")){
             const imgElement = card.querySelector(".image-wrapper img");
             if (imgElement && modalImg && downloadBtn && modal) {
-                const srcPath = imgElement.getAttribute("src");
-                const filename = imgElement.src.split("/").pop();
-                modalImg.setAttribute("src", srcPath);
-                downloadBtn.setAttribute("href", srcPath);
-                downloadBtn.setAttribute("download", filename);
+                const fullImageUrl = imgElement.dataset.fullSrc;
+                setModalImageState("is-loading");
+                modalImg.setAttribute("src", fullImageUrl);
+                downloadBtn.setAttribute("href", fullImageUrl);
+                downloadBtn.setAttribute("download", imgElement.dataset.fullFilename);
                 modal.style.display = "flex";
             }
         }
@@ -85,7 +118,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const closeModal = () => {
         if (modal && modalImg) {
             modal.style.display = "none";
-            modalImg.setAttribute("src", "");
+            modal.classList.remove("is-loading", "is-loaded", "has-error");
+            modalImg.removeAttribute("src");
         }
     }
 

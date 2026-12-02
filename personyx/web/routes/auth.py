@@ -70,6 +70,7 @@ def callback():
         
     # セッションにユーザーIDとユーザー名をセットする
     session.clear()
+    session.permanent = True
     session["user_id"] = str(user_id)
     session["user_name"] = username
 
