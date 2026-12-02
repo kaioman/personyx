@@ -132,6 +132,66 @@ body {
     height: 100%;
     object-fit: cover;
     display: block;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.image-wrapper.is-loaded img {
+    opacity: 1;
+}
+
+.image-loading,
+.image-error {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    background: #f0f0f0;
+    color: #555;
+    text-align: center;
+    font-size: 0.9rem;
+    display: none;
+}
+
+.image-wrapper.is-loading .image-loading,
+.image-wrapper.has-error .image-error {
+    display: flex;
+}
+
+.loading-spinner {
+    display: block;
+    width: 2rem;
+    height: 2rem;
+    border: 3px solid rgba(0, 120, 212, 0.25);
+    border-top-color: #0078d4;
+    border-radius: 50%;
+    animation: gallery-spinner-rotation 0.8s linear infinite;
+}
+
+@keyframes gallery-spinner-rotation {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading-spinner {
+        animation: none;
+    }
 }
 
 /* ホバー時の拡大ボタン */
@@ -301,6 +361,37 @@ body {
     max-height: 80%;
     border-radius: 6px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.gallery-modal.is-loading .modal-content,
+.gallery-modal.has-error .modal-content {
+    visibility: hidden;
+}
+
+.modal-image-status {
+    display: none;
+    color: #fff;
+    align-items: center;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.gallery-modal.is-loading .modal-image-status,
+.gallery-modal.has-error .modal-image-status {
+    display: flex;
+}
+
+.modal-image-error {
+    display: none;
+}
+
+.gallery-modal.has-error .modal-image-status .loading-spinner,
+.gallery-modal.has-error .modal-image-status .visually-hidden {
+    display: none;
+}
+
+.gallery-modal.has-error .modal-image-error {
+    display: block;
 }
 
 .close-modal {

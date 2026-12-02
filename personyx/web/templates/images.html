@@ -65,9 +65,19 @@
                         data-generated-by-user="{{ img.user.display_name if img.user else '' }}"
                         data-workflow='{{ (img.prompt_data or {}).get("workflow") | tojson }}'>
                         
-                        <div class="image-wrapper">
-                            <img src="{{ url_for('images.gen_image_file', filename=img.filename) }}" alt="Image {{ img.id }}" loading="lazy">
-                            
+                        <div class="image-wrapper is-loading">
+                            <span class="image-loading" role="status">
+                                <span class="loading-spinner" aria-hidden="true"></span>
+                                <span class="visually-hidden">読込中...</span>
+                            </span>
+                            <span class="image-error" role="status">画像を読み込めません</span>
+                            <img 
+                                src="{{ url_for('images.gen_image_thumbnail', filename=img.filename) }}" 
+                                data-full-src="{{ url_for('images.gen_image_file', filename=img.filename) }}"
+                                data-full-filename="{{ img.filename }}"
+                                alt="Image {{ img.id }}"
+                                loading="lazy">
+
                             <!-- ホバー時に出現する拡大ボタン -->
                             <div class="card-actions">
                                 <button class="preview-btn">Zoom</button>
@@ -109,6 +119,11 @@
     <!-- 画像拡大モーダル -->
     <div class="gallery-modal" id="imageDetailModal">
         <span class="close-modal" id="modalClose">&times;</span>
+        <span class="modal-image-status" id="modalImageStatus" role="status">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <span class="visually-hidden">読込中...</span>
+            <span class="modal-image-error">画像を読み込めませんでした</span>
+        </span>
         <img class="modal-content" id="modalImage" src="" alt="Preview">
         <div class="modal-actions">
             <a class="btn btn-blue" id="downloadBtn" href="" download>Download</a>

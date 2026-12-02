@@ -1,4 +1,5 @@
 Flask==3.1.2
+Pillow>=10.0.0,<13.0.0
 pydbx_hng==2.0.3
 alembic==1.13.1
 psycopg2-binary==2.9.11
