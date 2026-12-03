@@ -8,7 +8,7 @@ from web.routes.auth import auth_bp
 from web.routes.images import images_bp
 from web.routes.main import main_bp
 
-APP_VERSION = "0.1.3"
+APP_VERSION = "0.1.4"
 
 def create_app():
     """
