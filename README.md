@@ -112,6 +112,20 @@ Pythonをホストで直接実行する場合は、BotとWebそれぞれの`requ
 ```powershell
 docker-compose --env-file .\.env --env-file .\.env.dev down
 ```
+
+### イメージのビルド・再作成
+
+Dockerfileや`requirements.txt`を変更した場合は、依存パッケージを含めてイメージを再ビルドし、コンテナを再作成してください。依存パッケージを確実に再解決するには、`personyx-service`ディレクトリで`--no-cache`を指定します。
+
+開発環境でBotイメージを再ビルドして再作成する例です。
+
+```powershell
+docker-compose --env-file .\.env --env-file .\.env.dev build --no-cache personyx_bot
+docker-compose --env-file .\.env --env-file .\.env.dev up -d --force-recreate personyx_bot
+```
+
+Webも変更した場合は、対象サービス名に`personyx_web`を指定して同様に実行します。本番環境では`.env.dev`を`.env.prod`に置き換えてください。
+
 ## バージョンとリリース
 
 アプリケーションのバージョンは、リポジトリルートの`tbump.toml`で管理します。
