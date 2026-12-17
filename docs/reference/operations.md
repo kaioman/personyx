@@ -80,13 +80,14 @@ stat -c '%a %n' ./scripts/postgres-healthcheck.sh
 ## VPN監視・再接続
 
 Ubuntuサーバー上で、NetworkManagerが管理するVPN接続を1分間隔で監視します。
-VPNが切断されていた場合は、再接続スクリプトを実行します。
+VPNが切断されている、またはVPNがアクティブで疎通確認が5回失敗した場合は再接続スクリプトを実行します。
 
 対象VPN接続:
 
 - 接続名: `badcompany2-IKEv2-tls`
 - 管理方式: NetworkManager
 - 再接続方法: `nmcli connection up`
+- 疎通確認先: `https://10.0.0.63/`
 
 ### スクリプトの配置
 
@@ -105,31 +106,27 @@ sudo chmod 755 /usr/local/sbin/reconnect-vpn.sh
 ### 監視スクリプト
 
 `check-vpn.sh` は、対象VPNがNetworkManager上でアクティブか確認します。
-接続されていない場合は、`reconnect-vpn.sh` を実行します。
 
-```shell
-#!/usr/bin/env bash
+- VPNが非アクティブの場合は、`reconnect-vpn.sh`を実行します。
+- VPNがアクティブの場合は、`https://10.0.0.63/`へHTTPSリクエストを行います。プロキシは使用せず、証明書検証は行いません。
+- 疎通確認は最大5回行います。各リクエストの接続タイムアウトは3秒、全体のタイムアウトは4秒です。失敗時の待機時間は2秒、4秒、8秒、16秒と延長します。1回でも成功すれば監視を終了し、5回すべて失敗した場合は再接続スクリプトを実行します。
+- `curl --fail`によりHTTP 400以上は失敗として扱います。証明書検証を無効にする`--insecure`を使用しているため、TLS証明書の有効性は確認しません。
 
-set -u
+5回すべて失敗した場合の疎通確認処理は最大約50秒 (curlのタイムアウト合計20秒と待機時間合計30秒) です。
 
-VPN_NAME="badcompany2-IKEv2-tls"
-RECONNECT_SCRIPT="/usr/local/sbin/reconnect-vpn.sh"
-LOG_TAG="vpn-monitor"
+### 再接続後のクールダウン
 
-if nmcli -g NAME connection show --active | grep -Fxq "$VPN_NAME"; then
-    logger -t "$LOG_TAG" "VPN is connected: $VPN_NAME"
-    exit 0
-fi
+再接続スクリプトの終了後、監視スクリプトは再接続時刻を`/run/vpn-monitor.last-reconnect`に記録します。記録から300秒間は監視処理をスキップし、再接続を繰り返さないようにします。再接続スクリプトが失敗した場合もクールダウンの対象です。
 
-logger -t "$LOG_TAG" "VPN is disconnected: $VPN_NAME. Reconnecting."
-"$RECONNECT_SCRIPT"
-```
+`/run`は再起動時に初期化されるため、サーバー再起動後はクールダウン状態がリセットされます。
 
 ### 再接続スクリプト
 
-`reconnect-vpn.sh` は、NetworkManagerを使用してVPN接続を開始します。
-接続に失敗した場合は最大4回試行し、再試行までの待ち時間を5秒、10秒、20秒と延長します。
-各接続試行のタイムアウトは15秒です。
+`reconnect-vpn.sh` は、VPNがアクティブな場合、まず`nmcli connection down`で切断してから`nmcli connection up`で再接続します。
+VPNがすでに非アクティブの場合は、切断処理を行わず接続を開始します。
+切断に失敗した場合、その試行では接続処理へ進まず、失敗として再試行します。
+接続または切断に失敗した場合は最大4回試行し、再試行までの待ち時間を5秒、10秒、20秒と延長します。
+`nmcli`の各操作のタイムアウトは15秒です。
 
 VPN接続に成功すると、`nm-xfrm-*` に一致するインターフェースを検出し、
 そのインターフェースのMTUを`1370`に設定した後、
@@ -143,23 +140,6 @@ MTUと経路を確認してください。
 ```bash
 ip link show <XFRMインターフェース名>
 ip route show 10.0.0.0/24
-```
-
-```shell
-#!/usr/bin/env bash
-
-set -u
-
-VPN_NAME="badcompany2-IKEv2-tls"
-LOG_TAG="vpn-reconnect"
-
-if nmcli connection up id "$VPN_NAME"; then
-    logger -t "$LOG_TAG" "VPN connected: $VPN_NAME"
-    exit 0
-fi
-
-logger -t "$LOG_TAG" "VPN connection failed: $VPN_NAME"
-exit 1
 ```
 
 ### 権限
@@ -210,8 +190,13 @@ sudo journalctl -t vpn-monitor -t vpn-reconnect -n 30
 
 - VPN接続名を変更した場合は、両方のスクリプトの`VPN_NAME`を更新する
 - VPNプロファイルの秘密情報や認証情報をリポジトリへ登録しない
-- VPNが「接続済み」でも通信できない状態は、この監視だけでは検知できない
-- 通信状態まで監視する場合は、VPN経由のIPアドレスやホストへの疎通確認を追加する
+- 疎通確認先やポートを変更した場合は、`check-vpn.sh`と本手順の両方を更新する
+- クールダウン中は疎通確認もスキップされる。監視を手動で再実行する場合は、必要に応じて`/run/vpn-monitor.last-reconnect`を削除してから監視スクリプトを手動実行する
+
+クールダウンファイル削除コマンド:
+```bash
+sudo rm -f /run/vpn-monitor.last-reconnect
+```
 
 ## Webギャラリーへの遷移がタイムアウトする場合
 
