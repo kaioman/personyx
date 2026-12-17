@@ -6,15 +6,21 @@ VPN_NAME="badcompany2-IKEv2-tls"
 LOG_TAG="vpn-reconnect"
 MAX_ATTEMPTS=4
 INITIAL_DELAY=5
-NMCLI_TIMEOUT=15
+NMCLI_DOWN_TIMEOUT=15
+NMCLI_UP_TIMEOUT=30
 TARGET_MTU=1370
 TARGET_SUBNET="10.0.0.0/24"
 
 delay="$INITIAL_DELAY"
+nmcli_up_options=(--wait "$NMCLI_UP_TIMEOUT")
+
+if [[ -t 0 && -t 1 ]]; then
+    nmcli_up_options=(--ask --wait "$NMCLI_UP_TIMEOUT")
+fi
 
 for ((attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)); do
     if nmcli -g NAME connection show --active | grep -Fxq "$VPN_NAME"; then
-        if ! nmcli --wait "$NMCLI_TIMEOUT" connection down id "$VPN_NAME"; then
+        if ! nmcli --wait "$NMCLI_DOWN_TIMEOUT" connection down id "$VPN_NAME"; then
             logger -t "$LOG_TAG" \
                 "Failed to disconnect VPN before reconnect: $VPN_NAME (attempt $attempt/$MAX_ATTEMPTS)"
             if ((attempt < MAX_ATTEMPTS)); then
@@ -27,7 +33,7 @@ for ((attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)); do
         logger -t "$LOG_TAG" "VPN disconnected before reconnect: $VPN_NAME"
     fi
 
-    if nmcli --wait "$NMCLI_TIMEOUT" connection up id "$VPN_NAME"; then
+    if nmcli "${nmcli_up_options[@]}" connection up id "$VPN_NAME"; then
         logger -t "$LOG_TAG" "VPN connected: $VPN_NAME (attempt $attempt/$MAX_ATTEMPTS)"
 
         IFACE=$(ip -o link show | grep -oE 'nm-xfrm-[0-9a-zA-Z]+' | head -n 1 || true)
