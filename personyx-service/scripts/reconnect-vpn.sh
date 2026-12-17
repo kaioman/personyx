@@ -13,6 +13,20 @@ TARGET_SUBNET="10.0.0.0/24"
 delay="$INITIAL_DELAY"
 
 for ((attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)); do
+    if nmcli -g NAME connection show --active | grep -Fxq "$VPN_NAME"; then
+        if ! nmcli --wait "$NMCLI_TIMEOUT" connection down id "$VPN_NAME"; then
+            logger -t "$LOG_TAG" \
+                "Failed to disconnect VPN before reconnect: $VPN_NAME (attempt $attempt/$MAX_ATTEMPTS)"
+            if ((attempt < MAX_ATTEMPTS)); then
+                logger -t "$LOG_TAG" "Retrying in ${delay}s"
+                sleep "$delay"
+                delay=$((delay * 2))
+            fi
+            continue
+        fi
+        logger -t "$LOG_TAG" "VPN disconnected before reconnect: $VPN_NAME"
+    fi
+
     if nmcli --wait "$NMCLI_TIMEOUT" connection up id "$VPN_NAME"; then
         logger -t "$LOG_TAG" "VPN connected: $VPN_NAME (attempt $attempt/$MAX_ATTEMPTS)"
 
