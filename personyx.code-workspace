@@ -34,6 +34,12 @@
 			"activityBarTop.activeBorder": "#15202b",
 			"statusBar.inactiveBackground": "#42b883"
 		},
-		"peacock.color": "#42b883"
+		"peacock.color": "#42b883",
+		"files.exclude": {
+			"**/pg12_data/**": true
+		},
+		"search.exclude": {
+			"**/pg12_data/**": true
+		}
 	}
 }

@@ -13,8 +13,18 @@ class UserNotFoundError(Exception):
     pass
 
 class ImageService:
-
+    """
+    画像関連のサービスクラス
+    """
     def __init__(self, session_factory: sessionmaker[Session]):
+        """
+        コンストラクタ
+
+        Parameters:
+        ----------
+        session_factory : sessionmaker[Session]
+            SQLAlchemyのセッションファクトリ。データベース操作に使用される
+        """
         self.session_factory = session_factory
 
     def save_generated_images(self, 
@@ -23,6 +33,27 @@ class ImageService:
         user_id: Optional[str] = None):
         """
         生成された画像メタデータをDBに保存する
+
+        Parameters:
+        ----------
+        image_records : list[dict[str, Any]]
+            画像メタデータのリスト。各レコードは以下のキーを
+            持つ必要がある:
+                - filename: str
+                - rating_level: int
+                - scene_id: str
+                - prompt_data: Optional[str]
+                - persona_id: Optional[str]
+        user_name : Optional[str], optional
+            ユーザーの表示名。ユーザーIDが提供されていない場合
+            に使用される。デフォルトは None。
+        user_id : Optional[str], optional
+            ユーザーのID。提供されている場合、ユーザー名は無視される。デフォルトは None。
+
+        Raises:
+        ------
+        UserNotFoundError
+            ユーザーが見つからない場合に発生します。
         """
         with self.session_factory() as session:
             try:
@@ -60,9 +91,20 @@ class ImageService:
     def get_user_id_by_discord(self, discord_user_id: str) -> Optional[str]:
         """
         Discordのprovider_user_id -> Users.idを返す(存在しなければNone)
+
+        Parameters:
+        ----------
+        discord_user_id : str
+            DiscordのユーザーID
+        
+        Returns:
+        -------
+        Optional[str]
+            アプリ側のユーザーID。存在しない場合は None
         """
 
-        with self.session_factory() as session:
+        # データベースからDiscordのユーザーIDに対応するアプリ側のユーザーIDを取得する
+        with self.session_factory() as session:            
             account = session.query(UserAccounts).filter_by(
                 provider="discord",
                 provider_user_id=str(discord_user_id)
@@ -70,13 +112,18 @@ class ImageService:
             return str(account.user_id) if account else None
         
     def resolve_discord_user_id(self, discord_user: discord.User) -> str | None:
-            """
-            Discordのユーザーオブジェクトからアプリ側の Users.idを解決して返す
-            見つからなければ None を返す
-            """
+        """
+        Discordのユーザーオブジェクトからアプリ側の Users.idを解決して返す
+        見つからなければ None を返す
+        
+        Parameters:
+        ----------
+        discord_user : discord.User
+            Discordのユーザーオブジェクト
+        """
 
-            try:
-                return self.get_user_id_by_discord(str(discord_user.id))
-            except Exception as e:
-                app_logger.error(f"Failed to resolve discord user id: {e}")
-                return None
+        try:
+            return self.get_user_id_by_discord(str(discord_user.id))
+        except Exception as e:
+            app_logger.error(f"Failed to resolve discord user id: {e}")
+            return None

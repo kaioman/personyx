@@ -113,6 +113,53 @@ Pythonをホストで直接実行する場合は、BotとWebそれぞれの`requ
 docker-compose --env-file .\.env --env-file .\.env.dev down
 ```
 
+### WindowsブラウザーからWSL2上のNginxへHTTPS接続する場合
+
+Windowsブラウザーで`https://local.personyx`へ接続する場合は、Windows側でmkcertを使って証明書を発行します。ChocolateyまたはScoopでmkcertをインストールします。
+
+Chocolateyを使う場合:
+
+```powershell
+choco install mkcert
+```
+
+Scoopを使う場合:
+
+```powershell
+scoop bucket add extras
+scoop install mkcert
+```
+
+インストール後、ブラウザーを使用するWindowsユーザーとしてPowerShellでローカルCAを信頼させます。
+
+```powershell
+mkcert -install
+```
+
+続けて、PowerShellで証明書と秘密鍵をユーザーディレクトリに作成します。
+
+```powershell
+$work = Join-Path $env:USERPROFILE 'personyx-certs'
+New-Item -ItemType Directory -Force $work | Out-Null
+
+mkcert `
+  -cert-file (Join-Path $work 'fullchain.pem') `
+  -key-file (Join-Path $work 'privkey.pem') `
+  local.personyx
+```
+
+生成した`fullchain.pem`と`privkey.pem`を、WSL2側の`personyx-service/certs/`へ上書きコピーします。WSL2のファイルには、Windowsのエクスプローラーから`\\wsl.localhost\<ディストリビューション名>\home\<Linuxユーザー名>\dev\036 personyx\personyx\personyx-service\certs\`でアクセスできます。ディストリビューション名は`wsl --list --quiet`で確認できます。
+
+コピー後、WSL2のターミナルでNginxを再作成し、新しい証明書を読み込ませます。
+
+```bash
+cd "/home/<Linuxユーザー名>/dev/036 personyx/personyx/personyx-service"
+chmod 600 certs/privkey.pem
+docker compose --env-file .env --env-file .env.dev up -d --force-recreate nginx
+```
+
+`privkey.pem`は秘密鍵として扱い、共有やコミットをしないでください。mkcertのCA秘密鍵`rootCA-key.pem`はWSL2側へコピーしないでください。
+
 ### イメージのビルド・再作成
 
 Dockerfileや`requirements.txt`を変更した場合は、依存パッケージを含めてイメージを再ビルドし、コンテナを再作成してください。依存パッケージを確実に再解決するには、`personyx-service`ディレクトリで`--no-cache`を指定します。

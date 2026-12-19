@@ -1,0 +1,3 @@
+# 事前にdev-personyx-vpn.infをC:\Users\kaioman\personyx-vpnにコピーしておく(内容の変更があった場合など)
+# Windows環境のPowerShell(管理者)で実行すること
+certreq.exe -machine -new C:\Users\kaioman\personyx-vpn\dev-personyx-vpn.inf C:\Users\kaioman\personyx-vpn\dev-personyx-vpn.csr

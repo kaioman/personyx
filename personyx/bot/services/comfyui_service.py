@@ -6,6 +6,7 @@ from dataclasses import asdict
 from typing import Union, Dict, Any, List, Optional
 from sqlalchemy.orm import sessionmaker, Session
 from pathlib import Path
+from uuid import UUID
 from pycorex.comfyui_client import ComfyUIClient
 from pycorex.models.comfyui import ComfyUIModel
 from pycorex.models.prompt import PromptContextModel
@@ -899,7 +900,8 @@ class ComfyUIService:
             workflow_data: Union[Dict[str, Any], str], 
             modification_list: List[NodeModification], 
             prompt_context: PromptContextModel,
-            active_persona_id: str):
+            active_persona_id: str,
+            user_id: str | None = None):
         """
         ComfyUIのAPIを実行する
 
@@ -914,6 +916,8 @@ class ComfyUIService:
             プロンプトコンテキストモデルインスタンス
         active_persona_id : str
             現在のアクティブなペルソナID
+        user_id : str | None
+            画像の保存先となるアプリ内ユーザーID
         
         Returns
         -------
@@ -932,15 +936,19 @@ class ComfyUIService:
         # ワークフローを実行する
         response = await client.run_workflow(workflow_data=workflow_data, modifications=modification_list)
         
-        # 生成された画像を保存する
+        # 生成された画像のリストを初期化する
         gen_image_list = []
         if response and response["result"]:
+
             # 生成された画像を保存する
             for _, image_bytes in enumerate(response["result"]):
+
                 # 生成された画像のファイル名を取得する
                 filename = client.get_gen_filename()
-                # 生成された画像を保存するディレクトリを作成する
-                output_dir = "gen_images"
+
+                # ユーザーIDがある場合はUUIDフォルダへ保存する
+                user_directory = str(UUID(user_id)) if user_id else None
+                output_dir = os.path.join("gen_images", user_directory) if user_directory else "gen_images"
                 os.makedirs(output_dir, exist_ok=True)
 
                 # 生成された画像を保存する
@@ -1175,4 +1183,10 @@ class ComfyUIService:
         )
 
         # Comfyui APIに処理をリクエストする
-        return await self.run_comfyui_api(configured_workflow, modification_list, prompt_context, active_persona_id)
+        return await self.run_comfyui_api(
+            configured_workflow, 
+            modification_list, 
+            prompt_context, 
+            active_persona_id,
+            user_id=user_id,
+        )

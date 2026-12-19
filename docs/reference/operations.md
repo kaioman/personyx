@@ -103,6 +103,17 @@ sudo chmod 755 /usr/local/sbin/check-vpn.sh
 sudo chmod 755 /usr/local/sbin/reconnect-vpn.sh
 ```
 
+### スクリプトを更新した場合
+
+この環境では、リポジトリを`~/docker/personyx`に配置しています。
+スクリプトを修正した後、次のコマンドで`/usr/local/sbin/`の実行ファイルを更新してください。
+`install`により、所有者は`root:root`、権限は`755`に設定されます。
+
+```bash
+sudo install -o root -g root -m 755 ~/docker/personyx/personyx-service/scripts/check-vpn.sh /usr/local/sbin/check-vpn.sh
+sudo install -o root -g root -m 755 ~/docker/personyx/personyx-service/scripts/reconnect-vpn.sh /usr/local/sbin/reconnect-vpn.sh
+```
+
 ### 監視スクリプト
 
 `check-vpn.sh` は、対象VPNがNetworkManager上でアクティブか確認します。

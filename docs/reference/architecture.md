@@ -24,7 +24,7 @@ Browser -> Flask Web -> Discord OAuth2
 1. Discord ユーザーの識別子をアプリ内ユーザーへ解決します。
 2. `UserBotProfiles`、`BotProfiles`、`BotProfileGroups` の有効状態を確認し、有効ペルソナを取得します。
 3. ペルソナ設定と共通指示を組み合わせ、Gemini へ渡すシステム指示を生成します。
-4. 画像生成時はワークフローを実行し、画像ファイルを保存して `Images` にメタデータを登録します。
+4. 画像生成時はワークフローを実行し、アプリ内ユーザーの UUID をフォルダ名にして画像を保存します。`Images.filename` にはファイル名を登録します。
 5. Web OAuth2 は `UserAccounts` を介して `Users` を取得または作成し、セッションのユーザー ID でギャラリーを絞り込みます。
 
 ## 依存方向
