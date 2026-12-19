@@ -12,3 +12,5 @@ credentials
 logs
 gen_images
 mksecret.sh
+fullchain.pem
+privkey.pem
