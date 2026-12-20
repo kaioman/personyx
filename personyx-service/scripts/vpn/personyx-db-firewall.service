@@ -6,9 +6,9 @@ PartOf=docker.service
 
 [Service]
 Type=oneshot
+EnvironmentFile=/etc/personyx-db-firewall.env
 ExecStart=/usr/local/sbin/personyx-db-firewall
 RemainAfterExit=yes
 
 [Install]
 WantedBy=multi-user.target
-EOF

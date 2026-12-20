@@ -6,8 +6,8 @@ set -eu
 IPTABLES=/usr/sbin/iptables
 
 # 許可するIPアドレスとポートを設定
-ALLOWED_SOURCE_CIDR="192.168.4.1/32"
-DB_PUBLISHED_PORT="5211"
+: "${ALLOWED_SOURCE_CIDR:?/etc/personyx-db-firewall.envで設定してください}"
+: "${DB_PUBLISHED_PORT:?/etc/personyx-db-firewall.envで設定してください}"
 
 # 確立済み・関連する通信を許可する
 if ! "$IPTABLES" -C DOCKER-USER -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT >/dev/null 2>&1; then
