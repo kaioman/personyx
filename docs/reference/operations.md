@@ -37,7 +37,7 @@ GitHub Actionsによる自動デプロイは行いません。tbumpによるバ�
 1. `release`ブランチ上で、今回のリリースタグが意図したコミットを指していることを確認します。作業ツリーに未コミットの変更がないことも確認します。
 2. DBスキーマ変更を含むリリースでは、ファイル同期前に本番DBをバックアップします。
 3. VS CodeでSFTPの接続先が本番環境であることを確認します。転送対象と除外設定を確認し、本番固有の環境設定、認証情報、DBファイル、ログなどを誤って上書き・転送しないようにします。`.gitignore`がSFTP拡張機能の除外設定として使われるとは限らないため、別途確認してください。
-4. PCを再起動して最初のSFTP接続を行う場合はSFTP接続に使う秘密鍵をSSH agentへ登録してください。
+4. PCまたはWSLを再起動した後、最初のSFTP接続を行う前に、SFTP接続に使う秘密鍵をSSH agentへ登録してください。
 5. `Ctrl + Shift + P`を押し、`SFTP: Sync Local -> Remote`を選択してファイルを同期します。転送内容を事前確認できる場合は、差分を確認してから実行してください。
 6. 同期後、BotとWebの実行プロセスまたはコンテナを、本番環境の運用手順に従って再起動します。Dockerfileや依存パッケージを変更した場合は、イメージの再ビルドとコンテナの再作成も必要です。
 7. Webの起動ログでAlembicマイグレーションとアプリケーションの起動結果を確認し、WebへのアクセスとBotのオンライン状態・応答を確認します。
@@ -54,6 +54,38 @@ ssh-add ~/.ssh/pyhub_key/id_ed25519
 ```
 - コマンド実行後、パスフレーズを聞かれるので入力する（パスフレーズを設定している場合）
 - 鍵の保存場所に応じてパスを読み替える
+
+#### WSLの`.bashrc`設定例
+
+以下は、WSLユーザーの`~/.bashrc`に追加する個人用設定例です。
+
+```bash
+# pyenvのインストール先と初期化
+export PYENV_ROOT="$HOME/.pyenv"
+[[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
+eval "$(pyenv init - bash)"
+
+# docker-composeをDocker Compose V2のエイリアスとして登録
+alias docker-compose="docker compose"
+
+# 固定パスで ssh-agent のソケットを管理
+export SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"
+
+ssh-add -l >/dev/null 2>&1
+agent_status=$?
+if [ "$agent_status" -eq 2 ]; then
+  rm -f "$SSH_AUTH_SOCK"
+  eval "$(ssh-agent -a "$SSH_AUTH_SOCK" -s)" >/dev/null
+fi
+```
+
+設定内容:
+
+- `PYENV_ROOT`と`PATH`を設定し、`pyenv init - bash`でBashにpyenvを初期化します。これにより、pyenvで選択したPythonバージョンをシェルで利用できます。
+- `docker-compose`を`docker compose`のエイリアスとして登録します。Docker Compose V2を使いながら、従来の`docker-compose`コマンド表記を利用できます。
+- SSH agentを`~/.ssh/agent.sock`で起動します。登録した鍵はWSLの停止・再起動までagent上で利用できます。
+
+この設定例では、`keychain --eval`を併用しないでください。`SSH_AUTH_SOCK`が別のソケットパスに変更され、SFTP設定と一致しなくなる場合があります。WSLを再起動した後は、新しいターミナルで上記の`ssh-add`コマンドを実行してください。
 
 ## PostgreSQLヘルスチェック
 
