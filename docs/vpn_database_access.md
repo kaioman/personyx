@@ -38,6 +38,18 @@ certreq.exe -machine -new `
   (Join-Path $VpnWorkDir 'client.csr')
 ```
 
+リポジトリの実設定名を使用する場合は、管理者PowerShellから
+`dev-personyx-vpn.inf`を`C:\Users\<ユーザー名>\personyx-vpn`へ事前にコピーします。
+INFの内容を変更した場合は、CSR作成前に再度コピーしてください。
+
+```powershell
+$VpnWorkDir = Join-Path $env:USERPROFILE 'personyx-vpn'
+
+certreq.exe -machine -new `
+  (Join-Path $VpnWorkDir 'dev-personyx-vpn.inf') `
+  (Join-Path $VpnWorkDir 'dev-personyx-vpn.csr')
+```
+
 INFの`MachineKeySet=true`はコンピューターキー保管領域に鍵を作成し、`Exportable=false`は秘密鍵のエクスポートを禁止します。CAへ転送するのはCSR (`.csr`) のみです。秘密鍵や秘密鍵を含むPFXは転送しません。
 
 ### CA署名とWindowsへの登録
