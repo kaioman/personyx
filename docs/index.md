@@ -14,6 +14,7 @@ Personyx の設計情報への入口です。現行の実装と README を基準
 8. [テストルール](reference/testing_rules.md)
 9. [運用手順](reference/operations.md)
 10. [開発端末から本番DBへのVPN接続](vpn_database_access.md)
+11. [PostgreSQL初期化スクリプトのテスト手順](reference/postgres_initialization_test.md)
 
 ## 文書の扱い
 
