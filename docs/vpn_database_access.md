@@ -118,13 +118,18 @@ DBサービスの再作成中はDB接続が一時停止します。永続デー�
 
 ## 6. Dockerの接続元制限を設定・永続化する
 
-Docker公開ポートはUFWの通常の受信ルールだけでは制御できない場合があります。Dockerの`DOCKER-USER`チェーンを使い、DB公開ポートへの接続を許可するVPNクライアントCIDRだけに限定します。
+Docker公開ポートはUFWの通常の受信ルールだけでは制御できない場合があります。Dockerの`DOCKER-USER`チェーンを使い、DBポートとWebポートをそれぞれ許可した接続元に限定します。
+
+- DBポート: VPN経由でDBへ接続する端末のCIDRだけを許可します。
+- Webポート: 本番リバースプロキシからの接続元だけを許可します。VPNやNATを経由する場合は、Webサーバー側で実際に観測される送信元アドレスを設定します。単一アドレスの場合は`/32`を指定します。
+
+Webポートはリバースプロキシから接続できるようDockerでホストへ公開したままにし、`DOCKER-USER`チェーンで接続元を制限します。一般ユーザー向けサイトへの公開経路はリバースプロキシ側で維持してください。
 
 ### リポジトリのファイルをオンプレミスサーバーへ転送する
 
-1. SFTPで、リポジトリの`personyx-service/scripts/vpn/`にある[personyx-db-firewall](../personyx-service/scripts/vpn/personyx-db-firewall)と[personyx-db-firewall.service](../personyx-service/scripts/vpn/personyx-db-firewall.service)をオンプレミスサーバーへ転送します。ファイル名を変えないでください。初回にサンプルから設定ファイルを作る場合は、[personyx-db-firewall.env.sample](../personyx-service/scripts/vpn/personyx-db-firewall.env.sample)も転送します。
-2. 実環境の値を記入した`personyx-db-firewall.env`はGit管理対象外です。SFTPの対象に含める場合は、信頼できるオンプレミスサーバーだけに転送されることを確認してください。公開リポジトリへ追加しないでください。
-3. [personyx-db-firewall.env.sample](../personyx-service/scripts/vpn/personyx-db-firewall.env.sample)は公開可能な例です。値はサンプルなので、そのまま本番設定に使用しないでください。
+1. SFTPで、リポジトリの`personyx-service/scripts/vpn/`にある[personyx-docker-firewall](../personyx-service/scripts/vpn/personyx-docker-firewall)、[personyx-docker-firewall.service](../personyx-service/scripts/vpn/personyx-docker-firewall.service)、[personyx-docker-firewall.env.sample](../personyx-service/scripts/vpn/personyx-docker-firewall.env.sample)をオンプレミスサーバーへ転送します。
+2. 実環境の値を記入した`personyx-docker-firewall.env`はGit管理・SFTP同期の対象にしません。サーバー上で作成・編集してください。
+3. `personyx-docker-firewall.env.sample`は公開可能な例です。例示値をそのまま本番設定に使用しないでください。
 
 ### 初回導入: オンプレミスサーバーへインストールする
 
@@ -135,89 +140,105 @@ REPOSITORY_DIR="$HOME/path/to/repository"
 VPN_FILES_DIR="$REPOSITORY_DIR/personyx-service/scripts/vpn"
 
 sudo install -o root -g root -m 755 \
-  "$VPN_FILES_DIR/personyx-db-firewall" \
-  /usr/local/sbin/personyx-db-firewall
+  "$VPN_FILES_DIR/personyx-docker-firewall" \
+  /usr/local/sbin/personyx-docker-firewall
 sudo install -o root -g root -m 644 \
-  "$VPN_FILES_DIR/personyx-db-firewall.service" \
-  /etc/systemd/system/personyx-db-firewall.service
+  "$VPN_FILES_DIR/personyx-docker-firewall.service" \
+  /etc/systemd/system/personyx-docker-firewall.service
 ```
 
-`personyx-db-firewall.env`には、スクリプトが必要とする`ALLOWED_SOURCE_CIDR`と`DB_PUBLISHED_PORT`を設定します。ファイルの書式は`KEY=value`です。所有者は`root:root`、権限は`600`とし、通常のSFTP同期で不用意に上書きしないでください。
-
-実設定ファイルをSFTPで転送する場合は、次のように`/etc`へ配置します。
+`/etc/personyx-docker-firewall.env`をサーバー上で作成します。必要な設定はDB用とWeb用の4項目です。
 
 ```bash
 sudo install -o root -g root -m 600 \
-  "$VPN_FILES_DIR/personyx-db-firewall.env" \
-  /etc/personyx-db-firewall.env
+  "$VPN_FILES_DIR/personyx-docker-firewall.env.sample" \
+  /etc/personyx-docker-firewall.env
+sudoedit /etc/personyx-docker-firewall.env
 ```
 
-実設定ファイルをSFTPで転送しない場合は、初回のみサンプルをコピーし、オンプレミスサーバー上で実値を設定します。
+`sudoedit`でサンプル値を実環境に合わせて変更します。`DB_ALLOWED_SOURCE_CIDR`にはDB接続を許可するVPNクライアントCIDR、`DB_PUBLISHED_PORT`にはDBのホスト公開ポートを設定します。`WEB_ALLOWED_SOURCE_CIDR`にはWebサーバーで観測した本番プロキシの送信元CIDR、`WEB_PUBLISHED_PORT`にはWebのホスト公開ポートを設定します。単一のプロキシ送信元アドレスを許可する場合は、そのアドレスに`/32`を付けます。実値を公開リポジトリのサンプルへ記載しないでください。
 
-```bash
-sudo install -o root -g root -m 600 \
-  "$VPN_FILES_DIR/personyx-db-firewall.env.sample" \
-  /etc/personyx-db-firewall.env
-sudoedit /etc/personyx-db-firewall.env
-```
-
-スクリプトはsystemdの`EnvironmentFile`から設定値を受け取ります。必須の値が未設定の場合は起動に失敗します。ルールの順序は、確立済み通信の許可、指定クライアントの許可、その他のDBポート通信の拒否、関連しない通信の返却とします。
+設定ファイルの書式は`KEY=value`です。所有者は`root:root`、権限は`600`にし、SFTP同期で上書きされないようにしてください。
 
 ### systemdサービスを有効化する
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now personyx-db-firewall.service
-sudo systemctl status --no-pager personyx-db-firewall.service
-sudo systemctl is-enabled personyx-db-firewall.service
+sudo systemctl enable --now personyx-docker-firewall.service
+sudo systemctl status --no-pager personyx-docker-firewall.service
+sudo systemctl is-enabled personyx-docker-firewall.service
 sudo iptables -S DOCKER-USER
 ```
 
-ユニットはDockerサービスの起動後にルールを適用し、Dockerサービスの再起動に追従する構成にします。
+ユニットはDockerサービスの起動後にルールを適用し、Dockerサービスの再起動に追従します。ルールの順序は、確立済み通信の許可、DBの許可・拒否、Webの許可・拒否、対象外通信の`RETURN`です。
 
-### 更新: スクリプト、ユニット、設定値を反映する
+### 既存のDB専用サービスから切り替える
 
-変更したファイルをSFTPで転送した後、該当するファイルだけを配置し直します。`VPN_FILES_DIR`は前項と同じ値を使用します。
+すでに`personyx-db-firewall.service`を運用している場合は、DBルールを維持したまま新しいサービスへ切り替えます。切り替えが完了するまで、旧ユニットと旧設定ファイルを削除しないでください。
 
-**スクリプトを変更した場合**
+```bash
+sudo cp -a /etc/personyx-db-firewall.env /etc/personyx-docker-firewall.env
+sudoedit /etc/personyx-docker-firewall.env
+```
+
+コピーした新設定ファイルを`/etc/personyx-docker-firewall.env`として編集し、旧変数`ALLOWED_SOURCE_CIDR`を`DB_ALLOWED_SOURCE_CIDR`に変更します。既存のDB許可CIDRと公開ポートの値は維持し、Web用の`WEB_ALLOWED_SOURCE_CIDR`と`WEB_PUBLISHED_PORT`を追加します。編集後、所有者が`root:root`、権限が`600`であることを確認してください。
+
+新しいスクリプトとユニットを配置してsystemdを再読み込みし、新サービスを有効化します。
 
 ```bash
 sudo install -o root -g root -m 755 \
-  "$VPN_FILES_DIR/personyx-db-firewall" \
-  /usr/local/sbin/personyx-db-firewall
-```
-
-**systemdユニットを変更した場合**
-
-```bash
+  "$VPN_FILES_DIR/personyx-docker-firewall" \
+  /usr/local/sbin/personyx-docker-firewall
 sudo install -o root -g root -m 644 \
-  "$VPN_FILES_DIR/personyx-db-firewall.service" \
-  /etc/systemd/system/personyx-db-firewall.service
+  "$VPN_FILES_DIR/personyx-docker-firewall.service" \
+  /etc/systemd/system/personyx-docker-firewall.service
 sudo systemctl daemon-reload
+sudo systemctl enable --now personyx-docker-firewall.service
+sudo systemctl status --no-pager personyx-docker-firewall.service
+sudo iptables -S DOCKER-USER
 ```
 
-**環境設定値を変更した場合**
+新サービスの状態とルールを確認し、DB接続が維持されていること、許可したプロキシ経由でWebに接続できることを検証します。検証が成功した後に旧サービスを無効化します。
 
 ```bash
-sudo install -o root -g root -m 600 \
-  "$VPN_FILES_DIR/personyx-db-firewall.env" \
-  /etc/personyx-db-firewall.env
+sudo systemctl disable --now personyx-db-firewall.service
 ```
 
-実設定ファイルを更新する場合は、サンプルではなくGit管理対象外の`personyx-db-firewall.env`を使います。サンプルで実設定を上書きしないでください。
+旧ユニットと旧設定ファイルは、新サービスのDocker再起動・サーバー再起動後の動作確認が完了するまで保持します。
 
-いずれかのファイルを配置した後、サービスを再起動して内容を反映し、状態とルールを確認します。`daemon-reload`が必要なのはユニットファイルを変更した場合です。
+### 更新: スクリプト、ユニット、設定値を反映する
+
+変更したファイルだけをSFTPで転送し、該当するものを配置し直します。実環境用の`personyx-docker-firewall.env`はSFTPせず、サーバー上で編集します。
 
 ```bash
-sudo systemctl restart personyx-db-firewall.service
-sudo systemctl status --no-pager personyx-db-firewall.service
+# スクリプトを変更した場合
+sudo install -o root -g root -m 755 \
+  "$VPN_FILES_DIR/personyx-docker-firewall" \
+  /usr/local/sbin/personyx-docker-firewall
+
+# systemdユニットを変更した場合
+sudo install -o root -g root -m 644 \
+  "$VPN_FILES_DIR/personyx-docker-firewall.service" \
+  /etc/systemd/system/personyx-docker-firewall.service
+sudo systemctl daemon-reload
+
+# 実環境の設定値を変更した場合
+sudoedit /etc/personyx-docker-firewall.env
+```
+
+変更したファイルを配置した後、サービスを再起動して内容を反映し、状態とルールを確認します。`daemon-reload`が必要なのはユニットファイルを変更した場合です。
+
+```bash
+sudo systemctl restart personyx-docker-firewall.service
+sudo systemctl status --no-pager personyx-docker-firewall.service
 sudo iptables -S DOCKER-USER
 ```
 
 ## 7. 接続を検証する
 
 - 許可したVPNクライアントから、オンプレミスサーバーのVPNアドレスとDBホスト公開ポートへ新規TCP接続できることを確認します。
-- 許可していない送信元から新規接続できないことを、別の端末から確認します。
+- 本番プロキシ経由でWebへ接続できることを確認します。
+- 許可されていない送信元からDBポートとWebポートへ新規接続できないことを確認します。Webポートはプロキシを経由しない直接接続も拒否されることを確認します。
 - `sudo iptables -vnL DOCKER-USER --line-numbers`でルールとパケットカウンターを確認します。
 - Dockerサービスの再起動後もルールが再適用されることを、停止影響を許容できる時間帯に確認します。Docker再起動は稼働中コンテナに影響します。
 

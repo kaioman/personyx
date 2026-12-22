@@ -14,4 +14,4 @@ gen_images
 mksecret.sh
 fullchain.pem
 privkey.pem
-personyx-db-firewall.env
+personyx-docker-firewall.env

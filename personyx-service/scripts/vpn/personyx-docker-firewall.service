@@ -1,13 +1,13 @@
 [Unit]
-Description=Apply Personyx DB Docker firewall rules
+Description=Apply Personyx Docker firewall rules
 Requires=docker.service
 After=docker.service
 PartOf=docker.service
 
 [Service]
 Type=oneshot
-EnvironmentFile=/etc/personyx-db-firewall.env
-ExecStart=/usr/local/sbin/personyx-db-firewall
+EnvironmentFile=/etc/personyx-docker-firewall.env
+ExecStart=/usr/local/sbin/personyx-docker-firewall
 RemainAfterExit=yes
 
 [Install]
