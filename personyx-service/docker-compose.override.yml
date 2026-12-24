@@ -11,6 +11,11 @@ services:
     environment:
       - GOOGLE_APPLICATION_CREDENTIALS=${GOOGLE_APPLICATION_CREDENTIALS_WEB:-/app/web/credentials/wif-config-dev.json}
 
+  container_control:
+    volumes:
+      - ./container-control:/app/container-control:ro
+    command: ["python", "/app/container-control/container_control.py"]
+  
   nginx:
     image: nginx:alpine
     container_name: personyx-nginx

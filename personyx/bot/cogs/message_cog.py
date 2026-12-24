@@ -10,6 +10,7 @@ from services.persona_service import PersonaService
 from services.comfyui_service import ComfyUIService
 from services.image_service import ImageService, UserNotFoundError
 from services.log_service import ChatLogDto, LogService
+from services.container_service import ContainerControlError, ContainerService
 from helpers.discord_ui_helper import DiscordUIHelper
 from factories.discord_response_factory import DiscordResponseFactory
 from constants.embed_constants import EmbedColors, EmbedTitles
@@ -18,12 +19,17 @@ from pycorex.gemini_client import GeminiClient
 
 class ImageInfoView(discord.ui.View):
     """
-    
+    画像情報を表示するためのボタン付きViewクラス
     """
 
     def __init__(self, info_embed: discord.Embed):
         """
         コンストラクタ
+
+        Parameters
+        ----------
+        info_embed : discord.Embed
+            画像情報を表示するためのEmbedオブジェクト
         """
         super().__init__(timeout=None)
         self.info_embed = info_embed
@@ -40,6 +46,17 @@ class ImageInfoView(discord.ui.View):
         interaction: discord.Interaction,
         button: discord.ui.Button,
     ):
+        """
+        画像情報表示ボタンが押されたときの処理
+
+        Parameters
+        ----------
+        interaction : discord.Interaction
+            インタラクションオブジェクト
+        button : discord.ui.Button
+            押されたボタンオブジェクト
+        
+        """
         if self.is_expanded:
             # ペルソナEmbedを残して画像情報Embedだけを取り除く
             embeds = interaction.message.embeds[:1]
@@ -72,7 +89,8 @@ class MessageCog(commands.Cog):
             comfyui_service: ComfyUIService,
             persona_service: PersonaService,
             log_service: LogService,
-            image_service: ImageService):
+            image_service: ImageService,
+            container_service: ContainerService):
         """
         コンストラクタ
 
@@ -88,6 +106,10 @@ class MessageCog(commands.Cog):
             システムプロンプト構築用サービス
         log_service : LogService
             ログサービス
+        image_service : ImageService
+            画像生成サービス
+        container_service : ContainerService
+            コンテナ制御サービス
         """
         self.bot = bot
         self.client = gemini_client
@@ -96,6 +118,7 @@ class MessageCog(commands.Cog):
         self.image_service = image_service
         self.sessions: dict[int, any] = {}
         self.comfyui_service = comfyui_service
+        self.container_service = container_service
         self.ui_helper = DiscordUIHelper({})
         self.response_factory = DiscordResponseFactory(self.ui_helper, persona_service)
 
@@ -166,6 +189,48 @@ class MessageCog(commands.Cog):
                 error=e
             )
             await message.reply(embed=error_embed)
+
+    @app_commands.command(name="start_comfyui", description="開発環境のComfyUIコンテナを起動します")
+    async def start_comfyui(self, interaction: discord.Interaction):
+        """
+        スラッシュコマンド start_comfyui
+
+        Parameters
+        ----------
+        interaction : discord.Interaction
+            インタラクションオブジェクト
+        
+        """
+
+        # 開発環境以外からのアクセスは拒否する
+        if os.environ.get("APP_ENV") != "dev":
+            await interaction.response.send_message(
+                "このコマンドは開発環境でのみ利用できます",
+                ephemeral=True,
+            )
+            return
+
+        # コンテナ起動処理を非同期で実行する
+        await interaction.response.defer(ephemeral=True)
+        try:
+            # ComfyUIコンテナを起動する
+            result = await self.container_service.start_comfyui()
+        except ContainerControlError as error:
+            app_logger.error(f"ComfyUI container start failed: {error}")
+            await interaction.followup.send(
+                "ComfyUIコンテナを起動できませんでした",
+                ephemeral=True,
+            )
+            return
+
+        # 起動結果に応じてメッセージを送信する
+        if result == "already_running":
+            message = "ComfyUIコンテナは既に起動しています"
+        else:
+            message = "ComfyUIコンテナを起動しました"
+
+        # メッセージ送信
+        await interaction.followup.send(message, ephemeral=True)
 
     @app_commands.command(name="dressup", description="Botをドレスアップします")
     async def dress_up(self, interaction: discord.Interaction):

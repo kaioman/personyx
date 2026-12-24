@@ -11,6 +11,7 @@ from services.system_service import SystemService
 from services.comfyui_service import ComfyUIService
 from services.image_service import ImageService
 from services.log_service import LogService
+from services.container_service import ContainerService
 from pycorex.gemini_client import GeminiClient
 
 class MyBot(commands.Bot):
@@ -95,6 +96,7 @@ class MyBot(commands.Bot):
         # 各種サービスの初期化
         self.log_service = LogService(self.session_factory)
         self.image_service = ImageService(self.session_factory)
+        self.container_service = ContainerService()
 
         # ペルソナ設定ファイルパス取得
         persona_name = os.environ.get("PERSONA_NAME", "Aoi")
@@ -172,7 +174,8 @@ class MyBot(commands.Bot):
                 comfyui_service=self.comfyui_service,
                 persona_service=self.persona_service,
                 log_service=self.log_service,
-                image_service=self.image_service
+                image_service=self.image_service,
+                container_service=self.container_service,
             )
         )
     

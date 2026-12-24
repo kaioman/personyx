@@ -31,6 +31,7 @@ services:
     container_name: personyx-bot
     networks:
       - personyx-net
+      - container-control-net
     environment:
       - TZ=Asia/Tokyo
       - PYTHONUNBUFFERED=1
@@ -54,6 +55,8 @@ services:
     depends_on:
       personyx_db:
         condition: service_healthy
+      container_control:
+        condition: service_started
     volumes:
       - ../personyx/bot:/app/bot
       - ../personyx/web:/app/web
@@ -61,6 +64,19 @@ services:
       - ${HOST_KEY_PATH:-~/.config/gcp/secret/prod/uw_private_key.pem}:/app/secret/uw_private_key.pem:ro
     working_dir: /app/bot
 
+  container_control:
+    restart: unless-stopped
+    build:
+      context: ..
+      dockerfile: personyx-service/Dockerfile.container-control
+    container_name: personyx-container-control
+    environment:
+      - APP_ENV=${APP_ENV}
+    networks:
+      - container-control-net
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+  
   personyx_web:
     restart: unless-stopped
     build:
@@ -110,3 +126,5 @@ services:
 networks:
   personyx-net:
     name: "personyx-net"
+  container-control-net:
+    internal: true

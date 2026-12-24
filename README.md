@@ -64,6 +64,7 @@ personyx-service/
 - `MessageCog`が通常メッセージを受信し、ペルソナからシステム指示を構築してGeminiへ送信します。
 - `PersonaService`は、ユーザーに割り当てられたDB上のペルソナを優先し、見つからない場合はJSONファイルへフォールバックします。
 - `/dressup`はレーティング選択メニューを表示し、`ComfyUIService`でワークフローを実行します。
+- `/start_comfyui`は`APP_ENV=dev`の場合のみ、既存の`runpod-comfyui-standard-cu130`を起動します。コンテナ名の指定や他のDocker操作には対応しません。
 - 生成画像は`bot/gen_images`に保存され、画像メタデータはDBに登録されます。
 - `/dressup_debug`はワークフローファイルを直接指定するデバッグ用コマンドです。
 
@@ -78,6 +79,8 @@ personyx-service/
 ### Shared
 
 `shared/configs/initialize_app.py`が、プロジェクトルートの解決、`personyx-service/.env`の読み込み、暗号化設定を含むアプリ設定の初期化を担当します。BotとWebはこの共有初期化処理を経由して設定を取得します。
+
+Docker制御サービスだけがDockerソケットへアクセスします。Botからは内部ネットワーク上の固定操作APIのみを利用します。Dockerソケットはホストに対する強い権限を持つため、このサービスのコードとアクセスネットワークを限定して管理してください。
 
 ## 前提条件
 
