@@ -1,6 +1,9 @@
 import os
 import json
 import enum
+import asyncio
+import urllib.error
+import urllib.request
 import libcore_hng.utils.app_logger as app_logger
 from dataclasses import asdict
 from typing import Union, Dict, Any, List, Optional
@@ -66,6 +69,32 @@ class ComfyUIService:
 
         # キャラクター仕様JSONを取得する
         self.charspec_conf = self._load_json(charspec_conf_path)
+
+    async def is_api_responding(self) -> bool:
+        """
+        ComfyUIのsystem_status APIが正常なJSON応答を返すか確認する
+        """
+        return await asyncio.to_thread(self._check_api_response)
+
+    def _check_api_response(self) -> bool:
+        """
+        ComfyUIのsystem_status APIが正常なJSON応答を返すか確認する
+        """
+        # ComfyUIのsystem_status APIエンドポイントURLを構築
+        url = f"{self.comfyui_endpoint.rstrip('/')}/system_stats"
+        # GET リクエストを送信するための Request オブジェクトを作成
+        request = urllib.request.Request(url, method="GET")
+
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                payload = json.loads(response.read())
+        except (urllib.error.URLError, TimeoutError, ValueError) as error:
+            app_logger.error(
+                f"ComfyUI API health check failed: {type(error).__name__}"
+            )
+            return False
+
+        return response.status == 200 and isinstance(payload, dict)
     
     def _get_workflow(self, workflow_file: str = "", workflow_path: str = ""):
         """

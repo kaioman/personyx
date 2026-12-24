@@ -18,7 +18,7 @@ Browser -> Flask Web -> Discord OAuth2
 - **Web**: Flask アプリファクトリが設定、DB セッション、ProxyFix、Blueprint を初期化します。認証とギャラリーはルートおよびサービスに分離されています。
 - **永続化**: SQLAlchemy モデルが `personyx` スキーマのテーブルを表現し、Alembic が変更履歴を適用します。
 - **配備**: Docker Compose が DB の起動待ち、Bot/Web のコンテナ、共有ネットワーク、画像ボリュームを管理します。
-- **Docker制御**: 専用サービスがDockerソケットを保持し、開発環境で固定対象の起動だけを受け付けます。BotにはDockerソケットをマウントしません。
+- **Docker制御**: 専用サービスが固定対象コンテナの起動・状態取得を受け付けます。ComfyUI APIの応答確認はBotが設定済エンドポイントに対して行います。
 
 ## 主要なデータフロー
 

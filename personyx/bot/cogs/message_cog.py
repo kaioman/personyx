@@ -190,6 +190,82 @@ class MessageCog(commands.Cog):
             )
             await message.reply(embed=error_embed)
 
+    @app_commands.command(name="status_comfyui", description="ComfyUIコンテナとAPIの状態を確認します")
+    async def comfyui_status(self, interaction: discord.Interaction):
+        """
+        スラッシュコマンド status_comfyui
+
+        Parameters
+        ----------
+        interaction : discord.Interaction
+            インタラクションオブジェクト
+        
+        """
+
+        # 開発環境以外からのアクセスは拒否する
+        if os.environ.get("APP_ENV") != "dev":
+            embed = discord.Embed(
+                title="🖥️ ComfyUI 状態",
+                description="このコマンドは開発環境でのみ利用できます",
+                color=EmbedColors.WARNING,
+            )
+            await interaction.response.send_message(
+                embed=embed,
+                ephemeral=True,
+            )
+            return
+
+        # コンテナ状態確認を非同期で実行する
+        await interaction.response.defer(ephemeral=True)
+        try:
+            # ComfyUIコンテナの状態を取得する
+            container_status = await self.container_service.get_container_status()
+        except ContainerControlError as error:
+            app_logger.error(f"ComfyUI container start failed: {error}")
+            embed = discord.Embed(
+                title="🖥️ ComfyUI 状態",
+                color=EmbedColors.ERROR,
+            )
+            embed.add_field(name="コンテナ", value="状態を取得できませんでした")
+            embed.add_field(name="ComfyUI API", value="未確認")
+            await interaction.followup.send(
+                embed=embed,
+                ephemeral=True,
+            )
+            return
+
+        state_labels = {
+            "created": "作成済み (停止中)",
+            "restarting": "再起動中",
+            "running": "起動中",
+            "removing": "削除中",
+            "paused": "一時停止中",
+            "exited": "停止中",
+            "dead": "異常終了",
+            "not_found": "対象なし",
+        }
+        container_label = state_labels.get(
+            container_status,
+            f"不明 ({container_status})"
+        )
+
+        if container_status == "running":
+            api_responding = await self.comfyui_service.is_api_responding()
+            api_label = "🟢 応答あり" if api_responding else "🟡 応答を確認できませんでした"
+            color = EmbedColors.SUCCESS if api_responding else EmbedColors.WARNING
+        else:
+            api_label = "⚪ 未確認 (コンテナ未起動)"
+            color = (
+                EmbedColors.ERROR
+                if container_status in {"exited", "dead", "not_found"}
+                else EmbedColors.WARNING
+            )
+
+        embed = discord.Embed(title="🖥️ ComfyUI 状態", color=color)
+        embed.add_field(name="コンテナ", value=container_label, inline=False)
+        embed.add_field(name="ComfyUI API", value=api_label, inline=False)
+        await interaction.followup.send(embed=embed, ephemeral=True)
+                
     @app_commands.command(name="start_comfyui", description="開発環境のComfyUIコンテナを起動します")
     async def start_comfyui(self, interaction: discord.Interaction):
         """
@@ -275,7 +351,7 @@ class MessageCog(commands.Cog):
         # 変数messageに送信したメッセージを格納してViewを渡す(Timeout時に書き換えするため)
         view.message = await interaction.original_response()
 
-    async def _workflow_autocomplete(self, _: discord.Integration, current: str) -> list[app_commands.Choice[str]]:
+    async def _workflow_autocomplete(self, _: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         """
         ワークフローファイル名のオートコンプリート
 
@@ -309,7 +385,7 @@ class MessageCog(commands.Cog):
 
     @app_commands.command(name="dressup_debug", description="[DEBUG] ワークフロー指定してドレスアップ")
     @app_commands.autocomplete(workflow_file=_workflow_autocomplete)
-    async def dress_up_debug(self, interaction: discord.Integration, workflow_file: str):
+    async def dress_up_debug(self, interaction: discord.Interaction, workflow_file: str):
         """
         スラッシュコマンド dressup_debug(デバッグ用)
         ワークフローファイルを指定して画像生成を実行 
@@ -354,7 +430,7 @@ class MessageCog(commands.Cog):
         # 変数messageに送信したメッセージを格納してViewを渡す(Timeout時に書き換えするため)
         view.message = await interaction.original_response()
 
-    async def _persona_autocomplete(self, interaction: discord.Integration, current_persona_name: str) -> list[app_commands.Choice[str]]:
+    async def _persona_autocomplete(self, interaction: discord.Interaction, current_persona_name: str) -> list[app_commands.Choice[str]]:
         """
         ユーザーが選択可能なペルソナ名を補完する
 
@@ -382,7 +458,7 @@ class MessageCog(commands.Cog):
 
     @app_commands.command(name="change", description="有効なペルソナを切り替えます")
     @app_commands.autocomplete(persona_id=_persona_autocomplete)
-    async def change_persona(self, interaction: discord.Integration, persona_id: str):
+    async def change_persona(self, interaction: discord.Interaction, persona_id: str):
         """
         ユーザーの有効ペルソナを切り替える
 
