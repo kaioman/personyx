@@ -87,6 +87,118 @@ fi
 
 この設定例では、`keychain --eval`を併用しないでください。`SSH_AUTH_SOCK`が別のソケットパスに変更され、SFTP設定と一致しなくなる場合があります。WSLを再起動した後は、新しいターミナルで上記の`ssh-add`コマンドを実行してください。
 
+## Docker Contextを使った本番サーバーの操作
+
+ローカルPCからSSH経由でDocker Contextを作成し、pyhub上のDockerコンテナを操作します。
+
+### SSH接続設定
+
+`~/.ssh/config`に接続先を登録します。
+
+```ssh-config
+Host pyhub-remote-dev
+  HostName 192.168.3.25
+  User uw0318
+  Port 52318
+  IdentityFile ~/.ssh/pyhub_key/id_ed25519
+```
+
+秘密鍵はローカルに保管し、リポジトリには登録しないでください。
+
+### Contextの作成と接続確認
+
+リモートサーバー用のDocker Contextを作成します。ここではremote-serverという名称で作成します。
+
+```bash
+docker context create remote-server --docker "host=ssh://pyhub-remote-dev"
+```
+
+作成したContextと接続先を確認し、本番サーバー上のコンテナ一覧を取得できることを確認します。
+
+```bash
+docker context ls
+docker context inspect remote-server
+docker --context remote-server ps
+```
+
+### Contextの切り替えと操作
+
+`docker context use remote-server`を実行すると、以後のContextを指定しないDockerコマンドは本番サーバーを対象にします。`docker ps`などを実行する前に、`docker context show`または`docker context ls`で選択中のContextを確認してください。
+
+```bash
+docker context use remote-server
+docker context show
+docker ps
+```
+
+誤操作を避けるため、Contextを切り替えずに操作する場合は、コマンドごとに`--context remote-server`を指定します。
+
+```bash
+docker --context remote-server ps -a
+docker --context remote-server logs --tail 100 <コンテナ名>
+docker --context remote-server restart <コンテナ名>
+```
+
+ローカルのDocker Contextに戻す場合は、次を実行します。
+
+```bash
+docker context use default
+```
+
+### ローカル用のDocker Contextを作成する
+
+defaultのDocker Contextとは別にローカル用のDocker Contextを作成します。ここではlocalという名称で作成します。
+
+```bash
+docker context create local --docker "host=unix:///var/run/docker.sock"
+```
+
+### BashプロンプトにContextを表示
+
+Bashの`~/.bashrc`に設定を追加すると、プロンプトに現在のDocker Context名を表示できます。Context名に小文字の`remote`を含む場合は赤色、それ以外は緑色で表示します。
+
+`~/.bashrc`を開きます。
+
+```bash
+nano ~/.bashrc
+```
+
+既存の設定を残したまま、末尾に次の内容を追加します。
+
+```bash
+__update_docker_context_prompt() {
+  local context
+  if ! context=$(docker context show); then
+    DOCKER_CONTEXT_LABEL='context-error'
+    DOCKER_CONTEXT_COLOR=$'\e[31m'
+    return 1
+  fi
+
+  DOCKER_CONTEXT_LABEL=$context
+  if [[ $context == *remote* ]]; then
+    DOCKER_CONTEXT_COLOR=$'\e[31m'
+  else
+    DOCKER_CONTEXT_COLOR=$'\e[32m'
+  fi
+}
+
+PROMPT_COMMAND=__update_docker_context_prompt
+PS1='\[${DOCKER_CONTEXT_COLOR}\][${DOCKER_CONTEXT_LABEL}]\[\e[0m\] \u@\h:\w\$ '
+```
+
+既に`PROMPT_COMMAND`を設定している場合は、上記の代入で既存の設定を上書きしないよう、既存の処理から`__update_docker_context_prompt`も呼び出してください。`PS1`の設定例は現在のプロンプト表示を置き換えます。
+
+設定を反映します。
+
+```bash
+source ~/.bashrc
+docker context show
+```
+
+Context名がプロンプトに表示され、`remote`を含む名前が赤色になっていることを確認してください。`remote`の判定は大文字と小文字を区別します。
+
+注意: SSH接続先の別名`pyhub-remote-dev`は`~/.ssh/config`内の`Host`名であり、実際の接続先は本番サーバーです。別名だけでは本番・開発環境を判別できないため、必ずDocker Context名も確認してください。
+
 ## PostgreSQLヘルスチェック
 
 `personyx_db`のヘルスチェックでは、
