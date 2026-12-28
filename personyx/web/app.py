@@ -22,9 +22,9 @@ def create_app():
     app = Flask(__name__, template_folder="templates")
     # アプリ設定をFlaskのconfigに反映
     app.config["APP_VERSION"] = APP_VERSION
-    secret_key = os.environ.get("FLASK_SECRET_KEY")
+    secret_key = app_cfg.flask_secret
     if not secret_key:
-        raise RuntimeError("FLASK_SECRET_KEY must be configured")
+        raise RuntimeError("FLASK_SECRET_KEY must be configured in encrypted config")
 
     # セッションの有効期限を設定
     app.secret_key = secret_key

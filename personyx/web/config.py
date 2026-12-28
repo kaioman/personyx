@@ -18,6 +18,7 @@ class AppConfig:
         # Discord関連の設定取得
         self.discord_client_id = app.config.discord.oauth2.app_id
         self.discord_secret = app.config.discord.oauth2.secret_key
+        self.flask_secret = app.config.personyx_web.flask_secret_key
         self.discord_redirect_uri = os.getenv("DISCORD_REDIRECT_URI")
         self.discord_auth_base = os.getenv("DISCORD_AUTH_BASE")
         self.discord_token_url = os.getenv("DISCORD_TOKEN_URL")
@@ -34,7 +35,7 @@ class AppConfig:
         self.gen_images_dir = os.environ.get("GEN_IMAGES_DIR", self.gen_images_root)
 
         # DatabaseUrl取得
-        self.database_url = os.environ.get("DATABASE_URL")
+        self.database_url = app.config.personyx_db.database_url
 
         # 一度に表示する画像枚数設定取得
         self.items_per_page = int(os.getenv("ITEMS_PER_PAGE", 24))

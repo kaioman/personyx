@@ -39,7 +39,9 @@ GitHub Actionsによる自動デプロイは行いません。tbumpによるバ�
 3. VS CodeでSFTPの接続先が本番環境であることを確認します。転送対象と除外設定を確認し、本番固有の環境設定、認証情報、DBファイル、ログなどを誤って上書き・転送しないようにします。`.gitignore`がSFTP拡張機能の除外設定として使われるとは限らないため、別途確認してください。
 4. PCまたはWSLを再起動した後、最初のSFTP接続を行う前に、SFTP接続に使う秘密鍵をSSH agentへ登録してください。
 5. `Ctrl + Shift + P`を押し、`SFTP: Sync Local -> Remote`を選択してファイルを同期します。転送内容を事前確認できる場合は、差分を確認してから実行してください。
-6. 同期後、BotとWebの実行プロセスまたはコンテナを、本番環境の運用手順に従って再起動します。Dockerfileや依存パッケージを変更した場合は、イメージの再ビルドとコンテナの再作成も必要です。
+6. 同期後、`personyx-service`ディレクトリで起動スクリプトを実行します。初回は実行権限を付与してから実行してください。Dockerfileや依存パッケージを変更した場合は、対象イメージの再ビルドも必要です。
+   `chmod 755 ./scripts/up.sh`
+   `./scripts/up.sh`
 7. Webの起動ログでAlembicマイグレーションとアプリケーションの起動結果を確認し、WebへのアクセスとBotのオンライン状態・応答を確認します。
 8. 問題が発生した場合は、直前のリリースへ戻します。DBマイグレーションを含む場合、コードだけ戻してもDBは元に戻らないため、事前に決めたDB復旧手順に従います。
 
@@ -86,6 +88,153 @@ fi
 - SSH agentを`~/.ssh/agent.sock`で起動します。登録した鍵はWSLの停止・再起動までagent上で利用できます。
 
 この設定例では、`keychain --eval`を併用しないでください。`SSH_AUTH_SOCK`が別のソケットパスに変更され、SFTP設定と一致しなくなる場合があります。WSLを再起動した後は、新しいターミナルで上記の`ssh-add`コマンドを実行してください。
+
+## Docker Contextを使った本番サーバーの操作
+
+ローカルPCからSSH経由でDocker Contextを作成し、pyhub上のDockerコンテナを操作します。
+
+### SSH接続設定
+
+`~/.ssh/config`に接続先を登録します。
+
+```ssh-config
+Host pyhub-remote-dev
+  HostName 192.168.3.25
+  User uw0318
+  Port 52318
+  IdentityFile ~/.ssh/pyhub_key/id_ed25519
+```
+
+秘密鍵はローカルに保管し、リポジトリには登録しないでください。
+
+### Contextの作成と接続確認
+
+リモートサーバー用のDocker Contextを作成します。ここではremote-serverという名称で作成します。
+
+```bash
+docker context create remote-server --docker "host=ssh://pyhub-remote-dev"
+```
+
+作成したContextと接続先を確認し、本番サーバー上のコンテナ一覧を取得できることを確認します。
+
+```bash
+docker context ls
+docker context inspect remote-server
+docker --context remote-server ps
+```
+
+### Contextの切り替えと操作
+
+`docker context use remote-server`を実行すると、以後のContextを指定しないDockerコマンドは本番サーバーを対象にします。`docker ps`などを実行する前に、`docker context show`または`docker context ls`で選択中のContextを確認してください。
+
+```bash
+docker context use remote-server
+docker context show
+docker ps
+```
+
+誤操作を避けるため、Contextを切り替えずに操作する場合は、コマンドごとに`--context remote-server`を指定します。
+
+```bash
+docker --context remote-server ps -a
+docker --context remote-server logs --tail 100 <コンテナ名>
+docker --context remote-server restart <コンテナ名>
+```
+
+ローカルのDocker Contextに戻す場合は、次を実行します。
+
+```bash
+docker context use default
+```
+
+### ローカル用のDocker Contextを作成する
+
+defaultのDocker Contextとは別にローカル用のDocker Contextを作成します。ここではlocalという名称で作成します。
+
+```bash
+docker context create local --docker "host=unix:///var/run/docker.sock"
+```
+
+### BashプロンプトにContextを表示
+
+Bashの`~/.bashrc`に設定を追加すると、プロンプトに現在のDocker Context名を表示できます。Context名に小文字の`remote`を含む場合は赤色、それ以外は緑色で表示します。
+
+`~/.bashrc`を開きます。
+
+```bash
+nano ~/.bashrc
+```
+
+既存の設定を残したまま、末尾に次の内容を追加します。
+
+```bash
+__update_docker_context_prompt() {
+  local context
+  if ! context=$(docker context show); then
+    DOCKER_CONTEXT_LABEL='context-error'
+    DOCKER_CONTEXT_COLOR=$'\e[31m'
+    return 1
+  fi
+
+  DOCKER_CONTEXT_LABEL=$context
+  if [[ $context == *remote* ]]; then
+    DOCKER_CONTEXT_COLOR=$'\e[31m'
+  else
+    DOCKER_CONTEXT_COLOR=$'\e[32m'
+  fi
+}
+
+PROMPT_COMMAND=__update_docker_context_prompt
+PS1='\[${DOCKER_CONTEXT_COLOR}\][${DOCKER_CONTEXT_LABEL}]\[\e[0m\] \u@\h:\w\$ '
+```
+
+既に`PROMPT_COMMAND`を設定している場合は、上記の代入で既存の設定を上書きしないよう、既存の処理から`__update_docker_context_prompt`も呼び出してください。`PS1`の設定例は現在のプロンプト表示を置き換えます。
+
+設定を反映します。
+
+```bash
+source ~/.bashrc
+docker context show
+```
+
+Context名がプロンプトに表示され、`remote`を含む名前が赤色になっていることを確認してください。`remote`の判定は大文字と小文字を区別します。
+
+注意: SSH接続先の別名`pyhub-remote-dev`は`~/.ssh/config`内の`Host`名であり、実際の接続先は本番サーバーです。別名だけでは本番・開発環境を判別できないため、必ずDocker Context名も確認してください。
+
+## 暗号化設定からPostgreSQL用ファイルを生成して起動する
+
+秘密情報は環境に対応する暗号化設定ファイルに設定します。
+
+- `personyx_db.postgres_password`: PostgreSQL管理ユーザーのパスワード
+- `personyx_db.app_db_password`: アプリ用DBユーザーのパスワード
+- `personyx_db.database_url`: Bot、Web、Alembicが使うDB接続URL
+- `personyx_web.flask_secret_key`: Flaskセッション署名鍵
+
+`database_url`に含まれるアプリ用DBパスワードは、`app_db_password`と一致させてください。
+
+`.env`には秘密値を残しません。`POSTGRES_DB`、`POSTGRES_USER`、`PERSONYX_SECRET_HOST_DIR`、`PERSONYX_POSTGRES_GID`などの非機密設定を残します。
+`PERSONYX_SECRET_HOST_DIR`はリポジトリ外のディレクトリを指定してください。
+`PERSONYX_POSTGRES_GID`はPostgreSQLコンテナ内の`postgres`グループIDに合わせます。
+
+起動スクリプトは常に`.env`を読み込みます。環境別の追加設定が必要な場合は、
+`--env-file`で指定します。追加ファイルの値は`.env`の値を上書きします。
+指定するファイルのパスは`personyx-service`ディレクトリからの相対パスです。
+
+例: 開発環境では`./scripts/up.sh --env-file .env.dev`、
+本番環境では`./scripts/up.sh --env-file .env.prod`を実行します。
+追加ファイルが不要な場合は`./scripts/up.sh`を実行します。
+
+起動時は`./scripts/up.sh`を使います。このスクリプトは既存のBotイメージを
+一時実行し、暗号化設定から`POSTGRES_PASSWORD`と`APP_DB_PASSWORD`を読み込みます。
+値は`PERSONYX_SECRET_HOST_DIR`にファイルとして書き出され、その後Composeが起動します。
+PostgreSQLコンテナはこのディレクトリを読み取り専用でマウントします。
+
+スクリプト実行後、`docker compose ps`でPostgreSQLがhealthyであることを確認します。
+秘密値を確認するためにファイルの内容を表示したり、ログへ出力したりしないでください。
+
+PostgreSQLの初期化スクリプトは、データディレクトリが空の場合にのみ実行されます。
+暗号化設定のパスワードを更新しても、既存DBのユーザーパスワードは自動では変更されません。
+既存DBの認証情報を変更する場合は、別途DB側のパスワード更新が必要です。
 
 ## PostgreSQLヘルスチェック
 

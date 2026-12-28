@@ -11,6 +11,11 @@ services:
     environment:
       - GOOGLE_APPLICATION_CREDENTIALS=${GOOGLE_APPLICATION_CREDENTIALS_WEB:-/app/web/credentials/wif-config-dev.json}
 
+  container_control:
+    volumes:
+      - ./container-control:/app/container-control:ro
+    command: ["python", "/app/container-control/container_control.py"]
+  
   nginx:
     image: nginx:alpine
     container_name: personyx-nginx
@@ -22,5 +27,17 @@ services:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./certs/fullchain.pem:/etc/ssl/certs/fullchain.pem:ro
       - ./certs/privkey.pem:/etc/ssl/private/privkey.pem:ro
+      - type: bind
+        source: ./certs/fullchain.pem
+        target: /etc/ssl/certs/fullchain.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./certs/privkey.pem
+        target: /etc/ssl/certs/privkey.pem
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       - personyx_web

@@ -19,5 +19,13 @@
             "app_id": "xxxxxxxxxxxxxxxxxxx",
             "secret_key": "XXXXXXX-XXXXXXXX-XXXXX-XXXXXX"	
         }
+    },
+    "personyx_web": {
+        "flask_secret_key": "<FLASK_SECRET_KEY>"
+    },
+    "personyx_db": {
+        "database_url": "<DATABASE_URL>",
+        "postgres_password": "<POSTGRES_PASSWORD>",
+        "app_db_password": "<APP_DB_PASSWORD>"
     }
 }

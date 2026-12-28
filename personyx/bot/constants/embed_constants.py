@@ -1,7 +1,10 @@
-
+ 
 _SYSTEM_PREFIX = "SYSTEM"
 
 class EmbedTitles:
+    """
+    Embedのタイトル
+    """
 
     DRESSUP_SELECT = f"**[{_SYSTEM_PREFIX}: DRESSUP SELECT]**"
     """ ドレスアップ前のRating選択 """
@@ -25,9 +28,15 @@ class EmbedTitles:
     """ システムエラー """
 
 class EmbedColors:
+    """
+    Embedのカラーコード 
+    """
 
     DEFAULT = None
     """ ペルソナテーマカラー """
+
+    SUCCESS = 0x57F287
+    """ 正常 """
 
     WARNING = 0xFEE75C
     """ 警告 """

@@ -40,6 +40,7 @@
 		},
 		"search.exclude": {
 			"**/pg12_data/**": true
-		}
+		},
+		"python-envs.workspaceSearchPaths": ["./env"]
 	}
 }
