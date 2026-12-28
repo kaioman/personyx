@@ -6,6 +6,7 @@ from sqlalchemy import pool
 import os
 from dotenv import load_dotenv
 from alembic import context
+from web.config import get_app_config
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 env_path = os.path.join(current_dir, "..", "personyx-service", ".env")
@@ -13,9 +14,10 @@ env_path = os.path.join(current_dir, "..", "personyx-service", ".env")
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-database_url = os.getenv("DATABASE_URL")
-if database_url:
-    config.set_main_option("sqlalchemy.url", database_url)
+database_url = get_app_config().database_url
+if not database_url:
+    raise RuntimeError("DATABASE_URL is not configured in encrypted config")
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

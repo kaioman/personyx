@@ -39,7 +39,9 @@ GitHub Actionsによる自動デプロイは行いません。tbumpによるバ�
 3. VS CodeでSFTPの接続先が本番環境であることを確認します。転送対象と除外設定を確認し、本番固有の環境設定、認証情報、DBファイル、ログなどを誤って上書き・転送しないようにします。`.gitignore`がSFTP拡張機能の除外設定として使われるとは限らないため、別途確認してください。
 4. PCまたはWSLを再起動した後、最初のSFTP接続を行う前に、SFTP接続に使う秘密鍵をSSH agentへ登録してください。
 5. `Ctrl + Shift + P`を押し、`SFTP: Sync Local -> Remote`を選択してファイルを同期します。転送内容を事前確認できる場合は、差分を確認してから実行してください。
-6. 同期後、BotとWebの実行プロセスまたはコンテナを、本番環境の運用手順に従って再起動します。Dockerfileや依存パッケージを変更した場合は、イメージの再ビルドとコンテナの再作成も必要です。
+6. 同期後、`personyx-service`ディレクトリで起動スクリプトを実行します。初回は実行権限を付与してから実行してください。Dockerfileや依存パッケージを変更した場合は、対象イメージの再ビルドも必要です。
+   `chmod 755 ./scripts/up.sh`
+   `./scripts/up.sh`
 7. Webの起動ログでAlembicマイグレーションとアプリケーションの起動結果を確認し、WebへのアクセスとBotのオンライン状態・応答を確認します。
 8. 問題が発生した場合は、直前のリリースへ戻します。DBマイグレーションを含む場合、コードだけ戻してもDBは元に戻らないため、事前に決めたDB復旧手順に従います。
 
@@ -198,6 +200,41 @@ docker context show
 Context名がプロンプトに表示され、`remote`を含む名前が赤色になっていることを確認してください。`remote`の判定は大文字と小文字を区別します。
 
 注意: SSH接続先の別名`pyhub-remote-dev`は`~/.ssh/config`内の`Host`名であり、実際の接続先は本番サーバーです。別名だけでは本番・開発環境を判別できないため、必ずDocker Context名も確認してください。
+
+## 暗号化設定からPostgreSQL用ファイルを生成して起動する
+
+秘密情報は環境に対応する暗号化設定ファイルに設定します。
+
+- `personyx_db.postgres_password`: PostgreSQL管理ユーザーのパスワード
+- `personyx_db.app_db_password`: アプリ用DBユーザーのパスワード
+- `personyx_db.database_url`: Bot、Web、Alembicが使うDB接続URL
+- `personyx_web.flask_secret_key`: Flaskセッション署名鍵
+
+`database_url`に含まれるアプリ用DBパスワードは、`app_db_password`と一致させてください。
+
+`.env`には秘密値を残しません。`POSTGRES_DB`、`POSTGRES_USER`、`PERSONYX_SECRET_HOST_DIR`、`PERSONYX_POSTGRES_GID`などの非機密設定を残します。
+`PERSONYX_SECRET_HOST_DIR`はリポジトリ外のディレクトリを指定してください。
+`PERSONYX_POSTGRES_GID`はPostgreSQLコンテナ内の`postgres`グループIDに合わせます。
+
+起動スクリプトは常に`.env`を読み込みます。環境別の追加設定が必要な場合は、
+`--env-file`で指定します。追加ファイルの値は`.env`の値を上書きします。
+指定するファイルのパスは`personyx-service`ディレクトリからの相対パスです。
+
+例: 開発環境では`./scripts/up.sh --env-file .env.dev`、
+本番環境では`./scripts/up.sh --env-file .env.prod`を実行します。
+追加ファイルが不要な場合は`./scripts/up.sh`を実行します。
+
+起動時は`./scripts/up.sh`を使います。このスクリプトは既存のBotイメージを
+一時実行し、暗号化設定から`POSTGRES_PASSWORD`と`APP_DB_PASSWORD`を読み込みます。
+値は`PERSONYX_SECRET_HOST_DIR`にファイルとして書き出され、その後Composeが起動します。
+PostgreSQLコンテナはこのディレクトリを読み取り専用でマウントします。
+
+スクリプト実行後、`docker compose ps`でPostgreSQLがhealthyであることを確認します。
+秘密値を確認するためにファイルの内容を表示したり、ログへ出力したりしないでください。
+
+PostgreSQLの初期化スクリプトは、データディレクトリが空の場合にのみ実行されます。
+暗号化設定のパスワードを更新しても、既存DBのユーザーパスワードは自動では変更されません。
+既存DBの認証情報を変更する場合は、別途DB側のパスワード更新が必要です。
 
 ## PostgreSQLヘルスチェック
 

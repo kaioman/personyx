@@ -65,9 +65,9 @@ class MyBot(commands.Bot):
     
     def _get_session_factory(self) -> sessionmaker[Session]:
 
-        database_url = os.environ.get("DATABASE_URL")
+        database_url = app.config.personyx_db.database_url
         if not database_url:
-            raise ValueError("alembic.iniにsqlalchemy.urlが設定されていません")
+            raise ValueError("データベース接続URLがpersonyx-*.json.encに設定されていません")
 
         engine = create_engine(
             database_url,
